@@ -1,0 +1,12 @@
+import ActivityKit
+import Foundation
+
+struct GreyPyRunAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var status: String
+        var fileName: String
+        var elapsedLabel: String
+    }
+
+    var sessionName: String
+}
