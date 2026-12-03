@@ -95,11 +95,12 @@ final class PythonRuntime {
         recordStage("Starting configured CPython initialization")
         if let initializationError = GreyPyInitializePython() {
             recordStage("CPython initialization error: \(initializationError)")
-            throw RuntimeError.initializationFailed
+            throw RuntimeError.initializationFailed(initializationError)
         }
         guard Py_IsInitialized() != 0 else {
+            let message = "Py_InitializeFromConfig returned, but Py_IsInitialized() is false"
             recordStage("Configured initialization returned without an initialized interpreter")
-            throw RuntimeError.initializationFailed
+            throw RuntimeError.initializationFailed(message)
         }
         recordStage("CPython initialized successfully")
 
@@ -169,12 +170,12 @@ final class PythonRuntime {
 
     private enum RuntimeError: LocalizedError {
         case missingRuntime
-        case initializationFailed
+        case initializationFailed(String)
 
         var errorDescription: String? {
             switch self {
             case .missingRuntime: return "Embedded CPython files are missing from the app bundle."
-            case .initializationFailed: return "CPython could not be initialized."
+            case .initializationFailed(let message): return "CPython initialization failed: \\(message)"
             }
         }
     }
