@@ -8,7 +8,7 @@ struct ContentView: View {
     for index in range(5):
         print(index)
     """
-    @State private var output = "Ready"
+    @State private var output = PythonRuntime.shared.previousDiagnostic ?? "Ready"
     @State private var selectedTab = 0
     @State private var fileName = "main.py"
     @State private var showImporter = false
