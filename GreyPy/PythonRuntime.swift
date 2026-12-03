@@ -45,7 +45,7 @@ final class PythonRuntime {
     }
 
     private func recordStage(_ stage: String) {
-        let line = "[\(ISO8601DateFormatter().string(from: Date()))] \(stage)\\n"
+        let line = "[\(ISO8601DateFormatter().string(from: Date()))] \(stage)\n"
         if let data = line.data(using: .utf8) {
             if let handle = try? FileHandle(forWritingTo: diagnosticURL) {
                 defer { try? handle.close() }
