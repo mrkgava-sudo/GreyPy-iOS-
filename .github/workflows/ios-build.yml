@@ -61,7 +61,7 @@ jobs:
           test -d "$PYTHON_SLICE/lib"
           mkdir -p "$APP_PATH/python"
           cp -R "$PYTHON_SLICE/." "$APP_PATH/python/"
-          test -d "$APP_PATH/python/lib"
+          test -d "$APP_PATH/python/lib"\n          test -f "$APP_PATH/python/lib/python3.13/encodings/__init__.py"\n          test -f "$APP_PATH/python/lib/python3.13/codecs.py"\n          echo "Verified bundled CPython standard library:"\n          ls -ld "$APP_PATH/python/lib/python3.13" "$APP_PATH/python/lib/python3.13/encodings" "$APP_PATH/python/lib/python3.13/lib-dynload"
 
       - name: Package unsigned IPA
         run: |
