@@ -26,6 +26,8 @@ targets:
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_OBJC_BRIDGING_HEADER: GreyPy/BridgingHeader.h
+        HEADER_SEARCH_PATHS: "$(inherited) $(PROJECT_DIR)/Vendor/Python/Python.xcframework/ios-arm64/Python.framework/Headers"
     info:
       path: GreyPy/Info.plist
       properties:
