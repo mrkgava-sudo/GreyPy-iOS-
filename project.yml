@@ -32,6 +32,8 @@ targets:
       path: GreyPy/Info.plist
       properties:
         NSSupportsLiveActivities: true
+        BGTaskSchedulerPermittedIdentifiers:
+          - dev.grey.greypy.python-run
   GreyPyWidget:
     type: app-extension
     platform: iOS
