@@ -40,13 +40,41 @@ final class PythonRuntime {
         documentsURL.appendingPathComponent(".greypy-stop")
     }
 
+    private var diagnosticURL: URL {
+        documentsURL.appendingPathComponent(".greypy-runtime.log")
+    }
+
+    private func recordStage(_ stage: String) {
+        let line = "[\\(ISO8601DateFormatter().string(from: Date()))] \\(stage)\\n"
+        if let data = line.data(using: .utf8) {
+            if let handle = try? FileHandle(forWritingTo: diagnosticURL) {
+                defer { try? handle.close() }
+                try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
+            } else {
+                try? data.write(to: diagnosticURL, options: .atomic)
+            }
+        }
+    }
+
+    var previousDiagnostic: String? {
+        guard let value = try? String(contentsOf: diagnosticURL, encoding: .utf8),
+              !value.isEmpty else { return nil }
+        return value
+    }
+
     private func initializeIfNeeded() throws {
-        guard !initialized else { return }
+        guard !initialized else {
+            recordStage("Python runtime already initialized")
+            return
+        }
+        recordStage("Initializing CPython")
         guard let pythonHome = Bundle.main.resourceURL?.appendingPathComponent("python", isDirectory: true),
               FileManager.default.fileExists(atPath: pythonHome.appendingPathComponent("lib").path) else {
             throw RuntimeError.missingRuntime
         }
 
+        recordStage("Python home: \\(pythonHome.path)")
         setenv("PYTHONHOME", pythonHome.path, 1)
         let packagesURL = documentsURL.appendingPathComponent("site-packages", isDirectory: true)
         try FileManager.default.createDirectory(at: packagesURL, withIntermediateDirectories: true)
@@ -60,17 +88,24 @@ final class PythonRuntime {
         ].joined(separator: ":")
         setenv("PYTHONPATH", pythonPath, 1)
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
+        recordStage("Calling Py_Initialize")
         Py_Initialize()
-        guard Py_IsInitialized() != 0 else { throw RuntimeError.initializationFailed }
+        guard Py_IsInitialized() != 0 else {
+            recordStage("Py_Initialize returned without an initialized interpreter")
+            throw RuntimeError.initializationFailed
+        }
+        recordStage("CPython initialized")
 
         // Py_Initialize leaves the GIL held by the initializing thread.
         // Release it so later serial-queue work can safely acquire it,
         // even if GCD schedules that work on a different worker thread.
         _ = PyEval_SaveThread()
         initialized = true
+        recordStage("GIL released after initialization")
     }
 
     private func execute(source: String, fileName: String) throws -> PythonRunResult {
+        recordStage("Preparing script: \\(fileName)")
         try? FileManager.default.removeItem(at: stopURL)
         let outputURL = documentsURL.appendingPathComponent("greypy-output-\(UUID().uuidString).txt")
         let source64 = Data(source.utf8).base64EncodedString()
@@ -110,13 +145,18 @@ final class PythonRuntime {
                 pass
         """
 
+        recordStage("Acquiring GIL for script")
         let gil = PyGILState_Ensure()
+        recordStage("GIL acquired; entering Python bootstrap")
         let status = bootstrap.withCString { PyRun_SimpleString($0) }
+        recordStage("Python bootstrap returned status \\(status)")
         PyGILState_Release(gil)
+        recordStage("GIL released after script")
 
         let output = (try? String(contentsOf: outputURL, encoding: .utf8)) ?? ""
         try? FileManager.default.removeItem(at: outputURL)
         let succeeded = status == 0 && !output.contains("Traceback (most recent call last):")
+        recordStage(succeeded ? "Script completed successfully" : "Script completed with errors")
         return PythonRunResult(output: output.isEmpty ? "Program finished with no output." : output, succeeded: succeeded)
     }
 
