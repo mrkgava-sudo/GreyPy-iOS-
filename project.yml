@@ -15,12 +15,13 @@ targets:
     platform: iOS
     sources:
       - path: GreyPy
+    dependencies:
+      - target: GreyPyWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.grey.greypy
         INFOPLIST_KEY_CFBundleDisplayName: GreyPy
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
-        INFOPLIST_KEY_UIBackgroundModes: ""
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_EMIT_LOC_STRINGS: YES
     info:
@@ -32,11 +33,14 @@ targets:
     platform: iOS
     sources:
       - path: GreyPyWidget
+      - path: GreyPy/ExecutionAttributes.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.grey.greypy.widget
-        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
-    dependencies:
-      - target: GreyPy
+    info:
+      path: GreyPyWidget/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
