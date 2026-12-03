@@ -45,7 +45,7 @@ final class PythonRuntime {
     }
 
     private func recordStage(_ stage: String) {
-        let line = "[\\(ISO8601DateFormatter().string(from: Date()))] \\(stage)\\n"
+        let line = "[\(ISO8601DateFormatter().string(from: Date()))] \(stage)\\n"
         if let data = line.data(using: .utf8) {
             if let handle = try? FileHandle(forWritingTo: diagnosticURL) {
                 defer { try? handle.close() }
@@ -68,13 +68,14 @@ final class PythonRuntime {
             recordStage("Python runtime already initialized")
             return
         }
+        try? FileManager.default.removeItem(at: diagnosticURL)
         recordStage("Initializing CPython")
         guard let pythonHome = Bundle.main.resourceURL?.appendingPathComponent("python", isDirectory: true),
               FileManager.default.fileExists(atPath: pythonHome.appendingPathComponent("lib").path) else {
             throw RuntimeError.missingRuntime
         }
 
-        recordStage("Python home: \\(pythonHome.path)")
+        recordStage("Python home: \(pythonHome.path)")
         setenv("PYTHONHOME", pythonHome.path, 1)
         let packagesURL = documentsURL.appendingPathComponent("site-packages", isDirectory: true)
         try FileManager.default.createDirectory(at: packagesURL, withIntermediateDirectories: true)
@@ -105,7 +106,7 @@ final class PythonRuntime {
     }
 
     private func execute(source: String, fileName: String) throws -> PythonRunResult {
-        recordStage("Preparing script: \\(fileName)")
+        recordStage("Preparing script: \(fileName)")
         try? FileManager.default.removeItem(at: stopURL)
         let outputURL = documentsURL.appendingPathComponent("greypy-output-\(UUID().uuidString).txt")
         let source64 = Data(source.utf8).base64EncodedString()
@@ -149,7 +150,7 @@ final class PythonRuntime {
         let gil = PyGILState_Ensure()
         recordStage("GIL acquired; entering Python bootstrap")
         let status = bootstrap.withCString { PyRun_SimpleString($0) }
-        recordStage("Python bootstrap returned status \\(status)")
+        recordStage("Python bootstrap returned status \(status)")
         PyGILState_Release(gil)
         recordStage("GIL released after script")
 
