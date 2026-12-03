@@ -48,7 +48,10 @@ final class PythonRuntime {
         }
 
         setenv("PYTHONHOME", pythonHome.path, 1)
-        setenv("PYTHONPATH", documentsURL.path, 1)
+        let packagesURL = documentsURL.appendingPathComponent("site-packages", isDirectory: true)
+        try FileManager.default.createDirectory(at: packagesURL, withIntermediateDirectories: true)
+        let pythonPath = "\(packagesURL.path):\(documentsURL.path)"
+        setenv("PYTHONPATH", pythonPath, 1)
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
         Py_Initialize()
         guard Py_IsInitialized() != 0 else { throw RuntimeError.initializationFailed }
