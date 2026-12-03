@@ -19,7 +19,8 @@ final class LiveActivityManager: ObservableObject {
         let state = GreyPyRunAttributes.ContentState(
             status: "Running",
             fileName: fileName,
-            elapsedLabel: "00:00"
+            elapsedLabel: "00:00",
+            startedAt: Date()
         )
 
         do {
@@ -38,7 +39,8 @@ final class LiveActivityManager: ObservableObject {
         let state = GreyPyRunAttributes.ContentState(
             status: status,
             fileName: fileName,
-            elapsedLabel: elapsed
+            elapsedLabel: elapsed,
+            startedAt: Date()
         )
         await activity.update(ActivityContent(state: state, staleDate: nil))
     }
