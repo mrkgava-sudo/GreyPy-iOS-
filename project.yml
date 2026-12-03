@@ -17,6 +17,8 @@ targets:
       - path: GreyPy
     dependencies:
       - target: GreyPyWidget
+      - framework: Vendor/Python/Python.xcframework
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.grey.greypy
