@@ -50,7 +50,14 @@ final class PythonRuntime {
         setenv("PYTHONHOME", pythonHome.path, 1)
         let packagesURL = documentsURL.appendingPathComponent("site-packages", isDirectory: true)
         try FileManager.default.createDirectory(at: packagesURL, withIntermediateDirectories: true)
-        let pythonPath = "\(packagesURL.path):\(documentsURL.path)"
+        let standardLibraryURL = pythonHome.appendingPathComponent("lib/python3.13", isDirectory: true)
+        let dynamicModulesURL = standardLibraryURL.appendingPathComponent("lib-dynload", isDirectory: true)
+        let pythonPath = [
+            standardLibraryURL.path,
+            dynamicModulesURL.path,
+            packagesURL.path,
+            documentsURL.path
+        ].joined(separator: ":")
         setenv("PYTHONPATH", pythonPath, 1)
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
         Py_Initialize()
