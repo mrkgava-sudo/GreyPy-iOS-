@@ -14,6 +14,8 @@ struct ContentView: View {
     @State private var showImporter = false
     @State private var showSaved = false
     @State private var isRunning = false
+    @StateObject private var liveActivity = LiveActivityManager()
+    @State private var runStartedAt: Date?
 
     private let background = Color(red: 0.075, green: 0.08, blue: 0.09)
     private let panel = Color(red: 0.13, green: 0.14, blue: 0.15)
@@ -148,11 +150,8 @@ struct ContentView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Button {
-                output = "CPython 3.13 runtime is not linked yet. Execution will be enabled after the runtime framework and standard library are bundled."
-                selectedTab = 1
-            } label: {
-                Label("Run", systemImage: "play.fill")
+            Button(action: runScript) {
+                Label(isRunning ? "Running…" : "Run", systemImage: "play.fill")
                     .font(.system(size: 14, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
@@ -160,11 +159,11 @@ struct ContentView: View {
                     .foregroundStyle(.black)
                     .clipShape(RoundedRectangle(cornerRadius: 11))
             }
-            .disabled(true)
-            .opacity(0.45)
+            .disabled(isRunning)
 
             Button {
-                output = "No active Python process"
+                PythonRuntime.shared.stop()
+                output += "\nStopping Python…"
                 selectedTab = 1
             } label: {
                 Image(systemName: "stop.fill")
@@ -193,6 +192,29 @@ struct ContentView: View {
                 .background(selectedTab == index ? panel : .clear)
                 .clipShape(Capsule())
         }
+    }
+
+
+    private func runScript() {
+        guard !isRunning else { return }
+        isRunning = true
+        selectedTab = 1
+        output = "Starting CPython 3.13…"
+        runStartedAt = Date()
+        Task { await liveActivity.start(fileName: fileName) }
+        PythonRuntime.shared.run(source: source, fileName: fileName) { result in
+            let elapsed = elapsedLabel
+            output = result.output
+            isRunning = false
+            runStartedAt = nil
+            Task { await liveActivity.finish(fileName: fileName, elapsed: elapsed, success: result.succeeded) }
+        }
+    }
+
+    private var elapsedLabel: String {
+        guard let start = runStartedAt else { return "00:00" }
+        let seconds = max(0, Int(Date().timeIntervalSince(start)))
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
     private func importFile(_ result: Result<[URL], Error>) {
