@@ -6,6 +6,7 @@ struct GreyPyRunAttributes: ActivityAttributes {
         var status: String
         var fileName: String
         var elapsedLabel: String
+        var startedAt: Date
     }
 
     var sessionName: String
