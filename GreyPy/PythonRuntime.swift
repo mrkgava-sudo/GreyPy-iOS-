@@ -89,13 +89,19 @@ final class PythonRuntime {
         ].joined(separator: ":")
         setenv("PYTHONPATH", pythonPath, 1)
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
-        recordStage("Calling Py_Initialize")
-        Py_Initialize()
-        guard Py_IsInitialized() != 0 else {
-            recordStage("Py_Initialize returned without an initialized interpreter")
+        let encodingsURL = standardLibraryURL.appendingPathComponent("encodings/__init__.py")
+        let codecsURL = standardLibraryURL.appendingPathComponent("codecs.py")
+        recordStage("Runtime files: encodings=\(FileManager.default.fileExists(atPath: encodingsURL.path)), codecs=\(FileManager.default.fileExists(atPath: codecsURL.path)), lib-dynload=\(FileManager.default.fileExists(atPath: dynamicModulesURL.path))")
+        recordStage("Starting configured CPython initialization")
+        if let initializationError = GreyPyInitializePython() {
+            recordStage("CPython initialization error: \(initializationError)")
             throw RuntimeError.initializationFailed
         }
-        recordStage("CPython initialized")
+        guard Py_IsInitialized() != 0 else {
+            recordStage("Configured initialization returned without an initialized interpreter")
+            throw RuntimeError.initializationFailed
+        }
+        recordStage("CPython initialized successfully")
 
         // Py_Initialize leaves the GIL held by the initializing thread.
         // Release it so later serial-queue work can safely acquire it,
