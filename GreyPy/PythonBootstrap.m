@@ -12,10 +12,8 @@ NSString * _Nullable GreyPyInitializePython(void) {
         NSString *message = status.err_msg
             ? [NSString stringWithUTF8String:status.err_msg]
             : @"Py_PreInitialize failed without an error message";
-        PyPreConfig_Clear(&preconfig);
         return message;
     }
-    PyPreConfig_Clear(&preconfig);
 
     PyConfig config;
     PyConfig_InitPythonConfig(&config);
