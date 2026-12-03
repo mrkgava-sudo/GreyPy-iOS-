@@ -1,5 +1,4 @@
 import Foundation
-import Python
 
 struct PythonRunResult {
     let output: String
