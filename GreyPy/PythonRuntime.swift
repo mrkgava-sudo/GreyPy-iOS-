@@ -175,7 +175,7 @@ final class PythonRuntime {
         var errorDescription: String? {
             switch self {
             case .missingRuntime: return "Embedded CPython files are missing from the app bundle."
-            case .initializationFailed(let message): return "CPython initialization failed: \\(message)"
+            case .initializationFailed(let message): return "CPython initialization failed: \(message)"
             }
         }
     }
