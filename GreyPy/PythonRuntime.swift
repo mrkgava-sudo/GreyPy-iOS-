@@ -91,9 +91,9 @@ final class PythonRuntime {
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
         let encodingsURL = standardLibraryURL.appendingPathComponent("encodings/__init__.py")
         let codecsURL = standardLibraryURL.appendingPathComponent("codecs.py")
-        recordStage("Runtime files: encodings=\(FileManager.default.fileExists(atPath: encodingsURL.path)), codecs=\(FileManager.default.fileExists(atPath: codecsURL.path)), lib-dynload=\(FileManager.default.fileExists(atPath: dynamicModulesURL.path))")
+        recordStage("Runtime files: encodings=\(FileManager.default.fileExists(atPath: encodingsURL.path)) at \(encodingsURL.path), codecs=\(FileManager.default.fileExists(atPath: codecsURL.path)) at \(codecsURL.path), lib-dynload=\(FileManager.default.fileExists(atPath: dynamicModulesURL.path)) at \(dynamicModulesURL.path)")
         recordStage("Starting configured CPython initialization")
-        if let initializationError = GreyPyInitializePython() {
+        if let initializationError = GreyPyInitializePython(pythonHome.path, pythonPath) {
             recordStage("CPython initialization error: \(initializationError)")
             throw RuntimeError.initializationFailed(initializationError)
         }
