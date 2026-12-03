@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @State private var source = """
@@ -9,6 +10,10 @@ struct ContentView: View {
     """
     @State private var output = "Ready"
     @State private var selectedTab = 0
+    @State private var fileName = "main.py"
+    @State private var showImporter = false
+    @State private var showSaved = false
+    @State private var isRunning = false
 
     private let background = Color(red: 0.075, green: 0.08, blue: 0.09)
     private let panel = Color(red: 0.13, green: 0.14, blue: 0.15)
@@ -16,28 +21,28 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            HStack(spacing: 8) {
-                tabButton("Editor", index: 0)
-                tabButton("Console", index: 1)
-                Spacer()
-                Text("PYTHON")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .tracking(1.2)
-                    .foregroundStyle(.gray)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-
+            tabBar
             if selectedTab == 0 {
                 editor
             } else {
                 console
             }
-
             footer
         }
         .background(background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [.plainText, UTType(filenameExtension: "py") ?? .plainText],
+            allowsMultipleSelection: false
+        ) { result in
+            importFile(result)
+        }
+        .alert("Saved", isPresented: $showSaved) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("The file was saved in GreyPy's Documents folder.")
+        }
     }
 
     private var header: some View {
@@ -65,15 +70,39 @@ struct ContentView: View {
         .padding(.bottom, 16)
     }
 
+    private var tabBar: some View {
+        HStack(spacing: 8) {
+            tabButton("Editor", index: 0)
+            tabButton("Console", index: 1)
+            Spacer()
+            Text("PYTHON 3.13")
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .tracking(1.0)
+                .foregroundStyle(.gray)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+    }
+
     private var editor: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 8) {
                 Image(systemName: "doc.text")
-                Text("main.py")
+                Text(fileName)
+                    .lineLimit(1)
                 Spacer()
-                Text("UTF-8")
+                Button {
+                    showImporter = true
+                } label: {
+                    Image(systemName: "folder")
+                }
+                .accessibilityLabel("Open Python file")
+                Button(action: saveFile) {
+                    Image(systemName: "square.and.arrow.down")
+                }
+                .accessibilityLabel("Save Python file")
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(.gray)
             .padding(12)
 
@@ -104,11 +133,14 @@ struct ContentView: View {
                     .foregroundStyle(.gray)
             }
             .foregroundStyle(.gray)
-            Text(output)
-                .font(.system(size: 13, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer()
+            ScrollView {
+                Text(output)
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -121,7 +153,7 @@ struct ContentView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Button {
-                output = "Python runtime is being integrated. Execution is not enabled yet."
+                output = "CPython 3.13 runtime is not linked yet. Execution will be enabled after the runtime framework and standard library are bundled."
                 selectedTab = 1
             } label: {
                 Label("Run", systemImage: "play.fill")
@@ -136,7 +168,7 @@ struct ContentView: View {
             .opacity(0.45)
 
             Button {
-                output = "No active process"
+                output = "No active Python process"
                 selectedTab = 1
             } label: {
                 Image(systemName: "stop.fill")
@@ -146,7 +178,7 @@ struct ContentView: View {
                     .foregroundStyle(.gray)
                     .clipShape(RoundedRectangle(cornerRadius: 11))
             }
-            .disabled(true)
+            .disabled(!isRunning)
         }
         .padding(.horizontal, 14)
         .padding(.top, 10)
@@ -164,6 +196,36 @@ struct ContentView: View {
                 .padding(.vertical, 7)
                 .background(selectedTab == index ? panel : .clear)
                 .clipShape(Capsule())
+        }
+    }
+
+    private func importFile(_ result: Result<[URL], Error>) {
+        do {
+            guard let url = try result.get().first else { return }
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer {
+                if accessed { url.stopAccessingSecurityScopedResource() }
+            }
+            source = try String(contentsOf: url, encoding: .utf8)
+            fileName = url.lastPathComponent
+            output = "Opened \(fileName)"
+        } catch {
+            output = "Could not open file: \(error.localizedDescription)"
+            selectedTab = 1
+        }
+    }
+
+    private func saveFile() {
+        do {
+            let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let safeName = fileName.hasSuffix(".py") ? fileName : "\(fileName).py"
+            let destination = documents.appendingPathComponent(safeName)
+            try source.write(to: destination, atomically: true, encoding: .utf8)
+            output = "Saved to Documents/\(safeName)"
+            showSaved = true
+        } catch {
+            output = "Could not save file: \(error.localizedDescription)"
+            selectedTab = 1
         }
     }
 }
