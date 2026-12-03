@@ -8,7 +8,7 @@ final class BackgroundExecutionManager {
 
     private let taskIdentifier = "dev.grey.greypy.python-run"
     private var hasRegisteredContinuedTask = false
-    private var continuedTask: BGContinuedProcessingTask?
+    private var continuedTask: BGTask?
     private var fallbackTask: UIBackgroundTaskIdentifier = .invalid
     private var sessionStartedAt: Date?
     private var progressTimer: Timer?
@@ -52,6 +52,7 @@ final class BackgroundExecutionManager {
         return "Temporary background time requested · iOS may suspend the app"
     }
 
+    @available(iOS 26.0, *)
     private func registerContinuedTask() -> Bool {
         guard !hasRegisteredContinuedTask else { return true }
 
@@ -97,10 +98,11 @@ final class BackgroundExecutionManager {
         updateProgress()
     }
 
+    @available(iOS 26.0, *)
     private func updateProgress() {
         guard
             let startedAt = sessionStartedAt,
-            let task = continuedTask,
+            let task = continuedTask as? BGContinuedProcessingTask,
             !didEndSession
         else { return }
 
