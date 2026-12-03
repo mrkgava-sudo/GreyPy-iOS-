@@ -23,7 +23,7 @@ final class PythonRuntime {
                 let diagnostic = self.previousDiagnostic ?? "No runtime diagnostic log was created."
                 DispatchQueue.main.async {
                     completion(PythonRunResult(
-                        output: "Python runtime error: \(error.localizedDescription)\\n\\nRuntime diagnostics:\\n\\(diagnostic)",
+                        output: "Python runtime error: \(error.localizedDescription)\n\nRuntime diagnostics:\n\(diagnostic)",
                         succeeded: false
                     ))
                 }
@@ -85,12 +85,12 @@ final class PythonRuntime {
         try FileManager.default.createDirectory(at: packagesURL, withIntermediateDirectories: true)
         let standardLibraryURL = pythonHome.appendingPathComponent("lib/python3.13", isDirectory: true)
         let dynamicModulesURL = standardLibraryURL.appendingPathComponent("lib-dynload", isDirectory: true)
-        let pythonPath = [
-            standardLibraryURL.path,
-            dynamicModulesURL.path,
-            packagesURL.path,
-            documentsURL.path
-        ].joined(separator: ":")
+        var searchPaths = [standardLibraryURL.path]
+        if FileManager.default.fileExists(atPath: dynamicModulesURL.path) {
+            searchPaths.append(dynamicModulesURL.path)
+        }
+        searchPaths.append(contentsOf: [packagesURL.path, documentsURL.path])
+        let pythonPath = searchPaths.joined(separator: ":")
         setenv("PYTHONPATH", pythonPath, 1)
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
         let encodingsURL = standardLibraryURL.appendingPathComponent("encodings/__init__.py")
