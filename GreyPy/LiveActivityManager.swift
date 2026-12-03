@@ -50,7 +50,8 @@ final class LiveActivityManager: ObservableObject {
         let state = GreyPyRunAttributes.ContentState(
             status: success ? "Finished" : "Stopped",
             fileName: fileName,
-            elapsedLabel: elapsed
+            elapsedLabel: elapsed,
+            startedAt: Date()
         )
         await activity.end(
             ActivityContent(state: state, staleDate: nil),
