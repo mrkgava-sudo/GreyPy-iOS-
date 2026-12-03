@@ -2,15 +2,17 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
-    @State private var source = """
+    @SceneStorage("greypy.editor.source") private var source = """
     print("Hello, GreyPy!")
 
     for index in range(5):
         print(index)
     """
-    @State private var output = PythonRuntime.shared.previousDiagnostic ?? "Ready"
-    @State private var selectedTab = 0
-    @State private var fileName = "main.py"
+    @SceneStorage("greypy.console.output") private var output = PythonRuntime.shared.previousDiagnostic ?? "Ready"
+    @SceneStorage("greypy.ui.selectedTab") private var selectedTab = 0
+    @SceneStorage("greypy.fileName") private var fileName = "main.py"
+    @AppStorage("greypy.run.active") private var persistedRunActive = false
+
     @State private var showImporter = false
     @State private var showSaved = false
     @State private var isRunning = false
@@ -44,6 +46,13 @@ struct ContentView: View {
             Button("OK", role: .cancel) { }
         } message: {
             Text("The file was saved in GreyPy's Documents folder.")
+        }
+        .onAppear {
+            // A persisted flag means iOS terminated the previous Python session.
+            if persistedRunActive && !isRunning {
+                output += "\nPrevious Python session was interrupted by iOS."
+                persistedRunActive = false
+            }
         }
     }
 
@@ -194,18 +203,25 @@ struct ContentView: View {
         }
     }
 
-
     private func runScript() {
         guard !isRunning else { return }
         isRunning = true
+        persistedRunActive = true
         selectedTab = 1
-        output = "Starting CPython 3.13…"
         runStartedAt = Date()
+
+        let backgroundStatus = BackgroundExecutionManager.shared.begin(fileName: fileName) {
+            PythonRuntime.shared.stop()
+        }
+        output = "Starting CPython 3.13…\n\(backgroundStatus)"
         Task { await liveActivity.start(fileName: fileName) }
+
         PythonRuntime.shared.run(source: source, fileName: fileName) { result in
             let elapsed = elapsedLabel
+            BackgroundExecutionManager.shared.endSession(success: result.succeeded)
             output = result.output
             isRunning = false
+            persistedRunActive = false
             runStartedAt = nil
             Task { await liveActivity.finish(fileName: fileName, elapsed: elapsed, success: result.succeeded) }
         }
