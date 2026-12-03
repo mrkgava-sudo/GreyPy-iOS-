@@ -52,6 +52,11 @@ final class PythonRuntime {
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
         Py_Initialize()
         guard Py_IsInitialized() != 0 else { throw RuntimeError.initializationFailed }
+
+        // Py_Initialize leaves the GIL held by the initializing thread.
+        // Release it so later serial-queue work can safely acquire it,
+        // even if GCD schedules that work on a different worker thread.
+        _ = PyEval_SaveThread()
         initialized = true
     }
 
@@ -95,7 +100,10 @@ final class PythonRuntime {
                 pass
         """
 
+        let gil = PyGILState_Ensure()
         let status = bootstrap.withCString { PyRun_SimpleString($0) }
+        PyGILState_Release(gil)
+
         let output = (try? String(contentsOf: outputURL, encoding: .utf8)) ?? ""
         try? FileManager.default.removeItem(at: outputURL)
         let succeeded = status == 0 && !output.contains("Traceback (most recent call last):")
