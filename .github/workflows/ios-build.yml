@@ -20,6 +20,21 @@ jobs:
           fi
           xcodebuild -version
 
+      - name: Download CPython 3.13 for iOS
+        run: |
+          mkdir -p Vendor/Python
+          curl -fL --retry 3 \
+            https://github.com/beeware/Python-Apple-support/releases/download/3.13-b18/Python-3.13-iOS-support.b18.tar.gz \
+            -o /tmp/python-ios-support.tar.gz
+          tar -xzf /tmp/python-ios-support.tar.gz -C Vendor/Python
+          FRAMEWORK=$(find Vendor/Python -type d -name Python.xcframework -print -quit)
+          test -n "$FRAMEWORK"
+          if [ "$FRAMEWORK" != "Vendor/Python/Python.xcframework" ]; then
+            cp -R "$FRAMEWORK" Vendor/Python/Python.xcframework
+          fi
+          test -d Vendor/Python/Python.xcframework/ios-arm64
+          echo "CPython 3.13 iOS framework prepared"
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -38,10 +53,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Bundle CPython runtime resources
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/GreyPy.app"
+          PYTHON_SLICE="Vendor/Python/Python.xcframework/ios-arm64"
+          test -d "$APP_PATH"
+          test -d "$PYTHON_SLICE/lib"
+          mkdir -p "$APP_PATH/python"
+          cp -R "$PYTHON_SLICE/." "$APP_PATH/python/"
+          test -d "$APP_PATH/python/lib"
+
       - name: Package unsigned IPA
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/GreyPy.app"
-          test -d "$APP_PATH"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/GreyPy.app
           cd build/ipa
