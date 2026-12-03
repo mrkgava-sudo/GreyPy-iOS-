@@ -108,11 +108,7 @@ struct ContentView: View {
 
             Divider().overlay(.white.opacity(0.06))
 
-            TextEditor(text: $source)
-                .font(.system(size: 14, weight: .regular, design: .monospaced))
-                .scrollContentBackground(.hidden)
-                .foregroundStyle(Color(red: 0.83, green: 0.85, blue: 0.87))
-                .padding(8)
+            PythonSyntaxEditor(text: $source)
                 .accessibilityLabel("Python source editor")
         }
         .background(panel)
