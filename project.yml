@@ -1,0 +1,42 @@
+name: GreyPy
+options:
+  bundleIdPrefix: dev.grey
+  deploymentTarget:
+    iOS: "16.2"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.2"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  GreyPy:
+    type: application
+    platform: iOS
+    sources:
+      - path: GreyPy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.grey.greypy
+        INFOPLIST_KEY_CFBundleDisplayName: GreyPy
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        INFOPLIST_KEY_UIBackgroundModes: ""
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+    info:
+      path: GreyPy/Info.plist
+      properties:
+        NSSupportsLiveActivities: true
+  GreyPyWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: GreyPyWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.grey.greypy.widget
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+    dependencies:
+      - target: GreyPy
