@@ -20,8 +20,12 @@ final class PythonRuntime {
                 let result = try self.execute(source: source, fileName: fileName)
                 DispatchQueue.main.async { completion(result) }
             } catch {
+                let diagnostic = self.previousDiagnostic ?? "No runtime diagnostic log was created."
                 DispatchQueue.main.async {
-                    completion(PythonRunResult(output: "Python runtime error: \(error.localizedDescription)", succeeded: false))
+                    completion(PythonRunResult(
+                        output: "Python runtime error: \(error.localizedDescription)\\n\\nRuntime diagnostics:\\n\\(diagnostic)",
+                        succeeded: false
+                    ))
                 }
             }
         }
