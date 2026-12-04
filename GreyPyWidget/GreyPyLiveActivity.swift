@@ -28,7 +28,8 @@ struct GreyPyLiveActivity: Widget {
                     Text(context.state.status)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
-                    Text(context.state.startedAt, style: .timer)
+                    Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false, showsHours: false)
+                            .monospacedDigit()
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.85))
                 }
@@ -43,7 +44,8 @@ struct GreyPyLiveActivity: Widget {
                         .foregroundStyle(.white)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.state.startedAt, style: .timer)
+                    Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false, showsHours: false)
+                            .monospacedDigit()
                         .font(.system(.caption, design: .monospaced))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -58,7 +60,8 @@ struct GreyPyLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "chevron.left.forwardslash.chevron.right")
             } compactTrailing: {
-                Text(context.state.startedAt, style: .timer)
+                Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false, showsHours: false)
+                            .monospacedDigit()
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
             } minimal: {
                 Image(systemName: "chevron.left.forwardslash.chevron.right")
