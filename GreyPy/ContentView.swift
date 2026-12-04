@@ -734,7 +734,7 @@ private struct LiquidGlassToggleStyle: ToggleStyle {
             } label: {
                 Capsule()
                     .fill(configuration.isOn
-                        ? LinearGradient(colors: [accent, Color(red: 0.25, green: 0.56, blue: 0.50)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        ? LinearGradient(colors: [Color(red: 0.43, green: 0.78, blue: 0.70), Color(red: 0.25, green: 0.56, blue: 0.50)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         : LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.07)], startPoint: .top, endPoint: .bottom))
                     .frame(width: 54, height: 32)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
