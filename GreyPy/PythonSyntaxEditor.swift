@@ -58,6 +58,20 @@ struct PythonSyntaxEditor: UIViewRepresentable {
         let storage = view.textStorage
         let base = UIColor(red: 0.86, green: 0.88, blue: 0.89, alpha: 1)
 
+        // Large source files stay editable without running several full-document
+        // regular expressions after every keystroke.
+        if source.count > 40_000 {
+            storage.beginEditing()
+            storage.addAttribute(
+                .font,
+                value: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular),
+                range: fullRange
+            )
+            storage.addAttribute(.foregroundColor, value: base, range: fullRange)
+            storage.endEditing()
+            return
+        }
+
         storage.beginEditing()
         storage.addAttribute(
             .font,
