@@ -81,6 +81,23 @@ final class PythonRuntime {
 
         recordStage("Python home: \(pythonHome.path)")
         setenv("PYTHONHOME", pythonHome.path, 1)
+
+        // Use a CA bundle shipped inside the app; iOS containers do not
+        // provide the conventional /etc/ssl/cert.pem path used by OpenSSL.
+        guard let caBundleURL = Bundle.main.resourceURL?
+            .appendingPathComponent("certifi", isDirectory: true)
+            .appendingPathComponent("cacert.pem"),
+              FileManager.default.fileExists(atPath: caBundleURL.path) else {
+            let message = "Bundled CA certificate file is missing (certifi/cacert.pem)."
+            recordStage(message)
+            throw RuntimeError.initializationFailed(message)
+        }
+        setenv("SSL_CERT_FILE", caBundleURL.path, 1)
+        setenv("REQUESTS_CA_BUNDLE", caBundleURL.path, 1)
+        setenv("CURL_CA_BUNDLE", caBundleURL.path, 1)
+        recordStage("SSL CA bundle: \\(caBundleURL.path)")
+        recordStage("SSL CA bundle bytes: \\(((try? FileManager.default.attributesOfItem(atPath: caBundleURL.path)[.size]) as? NSNumber)?.intValue ?? -1)")
+
         let packagesURL = documentsURL.appendingPathComponent("site-packages", isDirectory: true)
         try FileManager.default.createDirectory(at: packagesURL, withIntermediateDirectories: true)
         let standardLibraryURL = pythonHome.appendingPathComponent("lib/python3.13", isDirectory: true)
