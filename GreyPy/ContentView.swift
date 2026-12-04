@@ -447,7 +447,7 @@ struct ContentView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Color.purple.opacity(0.95))
+                        .foregroundStyle(accent)
                         .frame(width: 48, height: 48)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                     VStack(alignment: .leading, spacing: 3) {
@@ -498,7 +498,7 @@ struct ContentView: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(red: 0.77, green: 0.65, blue: 1))
+                .foregroundStyle(accent)
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 14, weight: .semibold, design: .rounded))
@@ -734,7 +734,7 @@ private struct LiquidGlassToggleStyle: ToggleStyle {
             } label: {
                 Capsule()
                     .fill(configuration.isOn
-                        ? LinearGradient(colors: [Color(red: 0.68, green: 0.48, blue: 1), Color(red: 0.34, green: 0.30, blue: 0.92)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        ? LinearGradient(colors: [accent, Color(red: 0.25, green: 0.56, blue: 0.50)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         : LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.07)], startPoint: .top, endPoint: .bottom))
                     .frame(width: 54, height: 32)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
@@ -745,7 +745,7 @@ private struct LiquidGlassToggleStyle: ToggleStyle {
                             .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
                     }
                     .overlay(Capsule().stroke(.white.opacity(configuration.isOn ? 0.36 : 0.18), lineWidth: 1))
-                    .shadow(color: configuration.isOn ? .purple.opacity(0.42) : .clear, radius: 12, y: 3)
+                    
             }
             .buttonStyle(.plain)
         }
