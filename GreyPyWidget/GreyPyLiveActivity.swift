@@ -24,9 +24,14 @@ struct GreyPyLiveActivity: Widget {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(context.state.status)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(context.state.status)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    Text(context.state.startedAt, style: .timer)
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.85))
+                }
             }
             .padding()
             .activityBackgroundTint(Color(white: 0.12))
