@@ -118,6 +118,7 @@ final class PythonRuntime {
 
     private func execute(source: String, fileName: String) throws -> PythonRunResult {
         recordStage("Preparing script: \(fileName)")
+        recordStage("User source UTF-8 bytes: \(source.utf8.count)")
         try? FileManager.default.removeItem(at: stopURL)
         let outputURL = documentsURL.appendingPathComponent("greypy-output-\(UUID().uuidString).txt")
         let source64 = Data(source.utf8).base64EncodedString()
@@ -169,10 +170,20 @@ final class PythonRuntime {
         recordStage("GIL released after script")
 
         let output = (try? String(contentsOf: outputURL, encoding: .utf8)) ?? ""
+        let outputExists = FileManager.default.fileExists(atPath: outputURL.path)
+        let outputSize = ((try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size]) as? NSNumber)?.intValue ?? -1
+        recordStage("Output file exists: \(outputExists), bytes: \(outputSize), PyRun status: \(status)")
         try? FileManager.default.removeItem(at: outputURL)
-        let succeeded = status == 0 && !output.contains("Traceback (most recent call last):")
-        recordStage(succeeded ? "Script completed successfully" : "Script completed with errors")
-        return PythonRunResult(output: output.isEmpty ? "Program finished with no output." : output, succeeded: succeeded)
+        let succeeded = status == 0 && !output.contains("Traceback (most recent call last):") && !output.isEmpty
+        recordStage(succeeded ? "Script completed successfully" : "Script completed with errors or empty output")
+        if output.isEmpty {
+            let details = previousDiagnostic ?? "No runtime diagnostics available."
+            return PythonRunResult(
+                output: "GreyPy captured no Python output.\n\nRuntime diagnostics:\n\(details)",
+                succeeded: false
+            )
+        }
+        return PythonRunResult(output: output, succeeded: succeeded)
     }
 
     private enum RuntimeError: LocalizedError {
