@@ -129,11 +129,11 @@ final class PythonRuntime {
 
         let bootstrap = """
         import base64, os, sys, traceback
-        _src = base64.b64decode('\\(source64)').decode('utf-8')
-        _name = base64.b64decode('\\(fileName64)').decode('utf-8')
-        _out_path = base64.b64decode('\\(output64)').decode('utf-8')
-        _stop_path = base64.b64decode('\\(stop64)').decode('utf-8')
-        _work_dir = base64.b64decode('\\(workDir64)').decode('utf-8')
+        _src = base64.b64decode('\(source64)').decode('utf-8')
+        _name = base64.b64decode('\(fileName64)').decode('utf-8')
+        _out_path = base64.b64decode('\(output64)').decode('utf-8')
+        _stop_path = base64.b64decode('\(stop64)').decode('utf-8')
+        _work_dir = base64.b64decode('\(workDir64)').decode('utf-8')
         _out = open(_out_path, 'w', encoding='utf-8')
         _oldout, _olderr = sys.stdout, sys.stderr
         sys.stdout = sys.stderr = _out
