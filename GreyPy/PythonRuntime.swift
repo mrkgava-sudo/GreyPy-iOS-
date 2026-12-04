@@ -177,7 +177,7 @@ final class PythonRuntime {
         let streamQueue = DispatchQueue(label: "dev.grey.greypy.output-stream", qos: .userInitiated)
         var readOffset: UInt64 = 0
         let streamTimer = DispatchSource.makeTimerSource(queue: streamQueue)
-        streamTimer.schedule(deadline: .now(), repeating: .milliseconds(150))
+        streamTimer.schedule(deadline: .now(), repeating: .milliseconds(250))
         streamTimer.setEventHandler {
             guard let handle = try? FileHandle(forReadingFrom: outputURL) else { return }
             defer { try? handle.close() }
@@ -325,10 +325,9 @@ final class PythonRuntime {
         }
 
         if output.isEmpty {
-            let details = previousDiagnostic ?? "No runtime diagnostics available."
             return PythonRunResult(
-                output: "GreyPy captured no Python output.\n\nRuntime diagnostics:\n\(details)",
-                succeeded: false
+                output: succeeded ? "Script completed without output.\n" : "Python finished without captured output. Check runtime diagnostics.\n",
+                succeeded: succeeded
             )
         }
 
