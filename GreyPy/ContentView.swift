@@ -492,20 +492,19 @@ struct ContentView: View {
         guard !pendingConsoleOutput.isEmpty else { return }
         output += pendingConsoleOutput
         pendingConsoleOutput = ""
-        visibleOutput = Self.lastLines(of: output, limit: 5000)
+        visibleOutput = Self.lastCharacters(of: output, limit: 100_000)
     }
 
     private func setConsoleOutput(_ text: String) {
         pendingConsoleOutput = ""
         output = text
-        visibleOutput = Self.lastLines(of: text, limit: 5000)
+        visibleOutput = Self.lastCharacters(of: text, limit: 100_000)
     }
 
-    private static func lastLines(of text: String, limit: Int) -> String {
+    private static func lastCharacters(of text: String, limit: Int) -> String {
         guard limit > 0 else { return "" }
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        guard lines.count > limit else { return text }
-        return lines.suffix(limit).joined(separator: "\n")
+        guard text.count > limit else { return text }
+        return String(text.suffix(limit))
     }
 
     private func sendConsoleInput() {
@@ -539,7 +538,7 @@ struct ContentView: View {
             BackgroundExecutionManager.shared.endSession(success: result.succeeded)
             flushConsoleBuffer()
             output = result.output
-            visibleOutput = Self.lastLines(of: result.output, limit: 5000)
+            visibleOutput = Self.lastCharacters(of: result.output, limit: 100_000)
             isRunning = false
             persistedRunActive = false
             runStartedAt = nil
