@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var isNotebook = false
     @State private var showFileManager = false
     @State private var autosaveTask: Task<Void, Never>?
+    private let fileWriteQueue = DispatchQueue(label: "dev.grey.greypy.file-writes", qos: .utility)
     @AppStorage("greypy.run.active") private var persistedRunActive = false
 
     @State private var showImporter = false
@@ -513,7 +514,7 @@ struct ContentView: View {
         pendingConsoleOutput = Self.lastCharacters(of: pendingConsoleOutput + chunk, limit: 100_000)
         guard !consoleFlushScheduled else { return }
         consoleFlushScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(250)) {
             flushConsoleBuffer()
         }
     }
@@ -653,7 +654,9 @@ struct ContentView: View {
         autosaveTask = Task {
             try? await Task.sleep(nanoseconds: 650_000_000)
             guard !Task.isCancelled else { return }
-            try? value.write(to: destination, atomically: true, encoding: .utf8)
+            fileWriteQueue.async {
+                try? value.write(to: destination, atomically: true, encoding: .utf8)
+            }
         }
     }
 
@@ -661,7 +664,7 @@ struct ContentView: View {
         do {
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             let destination = documents.appendingPathComponent("greypy-console.txt")
-            try (output + pendingConsoleOutput).write(to: destination, atomically: true, encoding: .utf8)
+            try Self.lastCharacters(of: output + pendingConsoleOutput, limit: 100_000).write(to: destination, atomically: true, encoding: .utf8)
             savedMessage = "Console output saved as Documents/greypy-console.txt."
             showSaved = true
         } catch {
