@@ -27,8 +27,8 @@ struct ContentView: View {
     @State private var showImporter = false
     @State private var showSettings = false
     @State private var animateAmbient = false
-    @AppStorage("greypy.effects.glass") private var glassEnabled = true
-    @AppStorage("greypy.effects.ambient") private var ambientEnabled = false
+    @AppStorage("greypy.effects.glass.v2") private var glassEnabled = false
+    @AppStorage("greypy.effects.ambient.v2") private var ambientEnabled = false
     @AppStorage("greypy.effects.haptics") private var hapticsEnabled = true
     @State private var showSaved = false
     @State private var savedMessage = "Saved to GreyPy/Documents."
@@ -46,7 +46,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             header
             workspacePicker
-                .padding(.top, 22)
+                .padding(.top, 14)
             if selectedTab == 0 {
                 editor
                     .padding(.top, 14)
@@ -115,28 +115,41 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 11) {
             ZStack {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(elevated)
-                    .frame(width: 44, height: 44)
-                Image(systemName: "chevron.left.forwardslash.chevron.right")
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(accent.opacity(0.13))
+                    .frame(width: 42, height: 42)
+                Image(systemName: "terminal.fill")
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(accent)
             }
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("GreyPy")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .tracking(-0.5)
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .tracking(-0.6)
                     .foregroundStyle(.white)
-                Text("PYTHON WORKSPACE")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(1.7)
-                    .foregroundStyle(.white.opacity(0.42))
+                Text(fileName)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.43))
+                    .lineLimit(1)
             }
 
-            Spacer()
+            Spacer(minLength: 4)
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(isRunning ? accent : Color.white.opacity(0.35))
+                    .frame(width: 6, height: 6)
+                Text(isRunning ? "RUNNING" : "READY")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(0.7)
+                    .foregroundStyle(isRunning ? accent : .white.opacity(0.58))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(surface, in: Capsule())
 
             Button {
                 showSettings = true
@@ -144,29 +157,14 @@ struct ContentView: View {
             } label: {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.82))
+                    .foregroundStyle(.white.opacity(0.78))
                     .frame(width: 38, height: 38)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.15), lineWidth: 1))
+                    .background(surface, in: Circle())
             }
             .buttonStyle(.plain)
-            .padding(.trailing, 3)
-
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(isRunning ? accent : Color.white.opacity(0.35))
-                    .frame(width: 6, height: 6)
-                Text(isRunning ? "RUNNING" : "READY")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .tracking(0.8)
-                    .foregroundStyle(isRunning ? accent : .white.opacity(0.55))
-            }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 8)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
+            .accessibilityLabel("Settings")
         }
-        .padding(.top, 6)
+        .padding(.top, 5)
     }
 
     private var workspacePicker: some View {
@@ -220,7 +218,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Copy Python code")
-                Text("PY")
+                Text(isNotebook ? "NOTE" : "PY")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.38))
                     .padding(.horizontal, 7)
@@ -246,7 +244,7 @@ struct ContentView: View {
             RoundedRectangle(cornerRadius: 19, style: .continuous)
                 .stroke(.white.opacity(glassEnabled ? 0.16 : 0.055), lineWidth: 1)
         }
-        .shadow(color: Color.purple.opacity(glassEnabled ? 0.10 : 0), radius: 24, y: 9)
+        
     }
 
     private var console: some View {
@@ -476,7 +474,7 @@ struct ContentView: View {
                 .toggleStyle(LiquidGlassToggleStyle(haptics: hapticsEnabled))
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
-                .shadow(color: .purple.opacity(0.12), radius: 24, y: 8)
+                
                 Spacer(minLength: 0)
             }
             .padding(20)
