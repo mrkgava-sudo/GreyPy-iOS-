@@ -102,3 +102,25 @@ NSString * _Nullable GreyPyTakePythonError(void) {
     Py_XDECREF(traceback);
     return message;
 }
+
+// Execute Python source and preserve the exception for Swift diagnostics.
+NSString * _Nullable GreyPyRunString(NSString * _Nonnull source) {
+    PyObject *globals = PyDict_New();
+    if (globals == NULL) {
+        return GreyPyTakePythonError() ?: @"Unable to allocate Python globals";
+    }
+
+    if (PyDict_SetItemString(globals, "__builtins__", PyEval_GetBuiltins()) != 0) {
+        Py_DECREF(globals);
+        return GreyPyTakePythonError() ?: @"Unable to initialize Python builtins";
+    }
+
+    PyObject *result = PyRun_StringFlags(source.UTF8String, Py_file_input, globals, globals, NULL);
+    Py_DECREF(globals);
+    if (result == NULL) {
+        return GreyPyTakePythonError() ?: @"Python execution failed without an exception message";
+    }
+
+    Py_DECREF(result);
+    return nil;
+}
