@@ -9,7 +9,10 @@ struct ContentView: View {
     for index in range(5):
         print(index)
     """
-    @SceneStorage("greypy.console.output") private var output = ""
+    @State private var output = ""
+    @State private var visibleOutput = ""
+    @State private var pendingConsoleOutput = ""
+    @State private var consoleFlushScheduled = false
     @SceneStorage("greypy.ui.selectedTab") private var selectedTab = 0
     @SceneStorage("greypy.fileName") private var fileName = "main.py"
     @AppStorage("greypy.run.active") private var persistedRunActive = false
@@ -245,6 +248,8 @@ struct ContentView: View {
 
                 Button {
                     output = ""
+                    visibleOutput = ""
+                    pendingConsoleOutput = ""
                 } label: {
                     Image(systemName: "trash")
                         .font(.system(size: 12, weight: .medium))
@@ -260,20 +265,11 @@ struct ContentView: View {
                 .fill(.white.opacity(0.06))
                 .frame(height: 1)
 
-            ScrollViewReader { proxy in
-                ScrollView {
-                    Text(output.isEmpty ? "Output will appear here when your script runs." : output)
-                        .font(.system(size: 12, weight: .regular, design: .monospaced))
-                        .foregroundStyle(output.isEmpty ? .white.opacity(0.32) : .white.opacity(0.82))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                        .padding(15)
-                        .id("console-bottom")
-                }
-                .onChange(of: output) { _ in
-                    proxy.scrollTo("console-bottom", anchor: .bottom)
-                }
-            }
+            ConsoleTextView(
+                text: visibleOutput.isEmpty ? "Output will appear here when your script runs." : visibleOutput,
+                isPlaceholder: visibleOutput.isEmpty
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Rectangle()
                 .fill(.white.opacity(0.06))
@@ -331,7 +327,7 @@ struct ContentView: View {
 
             Button {
                 PythonRuntime.shared.stop()
-                output += "\n[GreyPy] Stop requested…\n"
+                appendConsoleChunk("\n[GreyPy] Stop requested…\n")
                 selectedTab = 1
             } label: {
                 Image(systemName: "stop.fill")
@@ -441,6 +437,38 @@ struct ContentView: View {
         }
     }
 
+
+    private func appendConsoleChunk(_ chunk: String) {
+        guard !chunk.isEmpty else { return }
+        pendingConsoleOutput += chunk
+        guard !consoleFlushScheduled else { return }
+        consoleFlushScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) {
+            flushConsoleBuffer()
+        }
+    }
+
+    private func flushConsoleBuffer() {
+        consoleFlushScheduled = false
+        guard !pendingConsoleOutput.isEmpty else { return }
+        output += pendingConsoleOutput
+        pendingConsoleOutput = ""
+        visibleOutput = Self.lastLines(of: output, limit: 5000)
+    }
+
+    private func setConsoleOutput(_ text: String) {
+        pendingConsoleOutput = ""
+        output = text
+        visibleOutput = Self.lastLines(of: text, limit: 5000)
+    }
+
+    private static func lastLines(of text: String, limit: Int) -> String {
+        guard limit > 0 else { return "" }
+        let lines = text.split(separator: "\\n", omittingEmptySubsequences: false)
+        guard lines.count > limit else { return text }
+        return lines.suffix(limit).joined(separator: "\\n")
+    }
+
     private func sendConsoleInput() {
         let value = consoleInput
         guard isRunning, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -466,11 +494,13 @@ struct ContentView: View {
         PythonRuntime.shared.run(source: source, fileName: fileName, onOutput: { chunk in
             // Ignore buffered stream callbacks arriving after completion.
             guard isRunning else { return }
-            output += chunk
+            appendConsoleChunk(chunk)
         }) { result in
             let elapsed = elapsedLabel
             BackgroundExecutionManager.shared.endSession(success: result.succeeded)
+            flushConsoleBuffer()
             output = result.output
+            visibleOutput = Self.lastLines(of: result.output, limit: 5000)
             isRunning = false
             persistedRunActive = false
             runStartedAt = nil
@@ -611,5 +641,44 @@ private struct LiquidGlassToggleStyle: ToggleStyle {
             .buttonStyle(.plain)
         }
         .contentShape(Rectangle())
+    }
+}
+
+
+private struct ConsoleTextView: UIViewRepresentable {
+    let text: String
+    let isPlaceholder: Bool
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.backgroundColor = .clear
+        view.isEditable = false
+        view.isSelectable = true
+        view.isScrollEnabled = true
+        view.alwaysBounceVertical = true
+        view.showsVerticalScrollIndicator = true
+        view.textContainerInset = UIEdgeInsets(top: 15, left: 11, bottom: 15, right: 11)
+        view.textContainer.lineFragmentPadding = 0
+        view.font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        view.textColor = UIColor.white.withAlphaComponent(0.82)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        let color = isPlaceholder
+            ? UIColor.white.withAlphaComponent(0.32)
+            : UIColor.white.withAlphaComponent(0.82)
+        if view.text != text {
+            let wasAtBottom = view.contentOffset.y + view.bounds.height >= view.contentSize.height - 36
+            view.text = text
+            view.textColor = color
+            if wasAtBottom || isPlaceholder {
+                let bottom = max(0, view.contentSize.height - view.bounds.height + view.contentInset.bottom)
+                view.setContentOffset(CGPoint(x: 0, y: bottom), animated: false)
+            }
+        } else {
+            view.textColor = color
+        }
     }
 }
