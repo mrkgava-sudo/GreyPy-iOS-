@@ -14,6 +14,9 @@ final class PythonRuntime {
     private init() {}
 
     func run(source: String, fileName: String, onOutput: @escaping (String) -> Void, completion: @escaping (PythonRunResult) -> Void) {
+        // Clear a stale stop marker before queuing this run. Do not clear it
+        // again during execute(): the user may press Stop while CPython starts.
+        try? FileManager.default.removeItem(at: stopURL)
         queue.async {
             do {
                 try self.initializeIfNeeded()
@@ -146,8 +149,6 @@ final class PythonRuntime {
     private func execute(source: String, fileName: String, onOutput: @escaping (String) -> Void) throws -> PythonRunResult {
         recordStage("Preparing script: \(fileName)")
         recordStage("User source UTF-8 bytes: \(source.utf8.count)")
-        try? FileManager.default.removeItem(at: stopURL)
-
         let outputURL = documentsURL.appendingPathComponent("greypy-output-\(UUID().uuidString).txt")
         FileManager.default.createFile(atPath: outputURL.path, contents: Data())
 
@@ -264,10 +265,11 @@ final class PythonRuntime {
         try? FileManager.default.removeItem(at: outputURL)
 
         let wasStopped = output.contains("[GreyPy] Execution stopped by user.")
+        // A script that completes without printing is still a successful run.
+        // Empty stdout is not an execution error.
         let succeeded = status == 0
             && !output.contains("Traceback (most recent call last):")
             && !wasStopped
-            && !output.isEmpty
 
         if wasStopped {
             recordStage("Script stopped by user")
