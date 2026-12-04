@@ -386,7 +386,7 @@ struct ContentView: View {
                 HStack(spacing: 9) {
                     Image(systemName: isRunning ? "hourglass" : "play.fill")
                         .font(.system(size: 13, weight: .bold))
-                    Text(isRunning ? "Running…" : "Run script")
+                    Text(isRunning ? "Running…" : (isNotebook ? "Notebook open" : "Run script"))
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                 }
                 .foregroundStyle(background)
@@ -394,8 +394,8 @@ struct ContentView: View {
                 .frame(height: 51)
                 .background(accent, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
-            .disabled(isRunning)
-            .opacity(isRunning ? 0.72 : 1)
+            .disabled(isRunning || isNotebook)
+            .opacity((isRunning || isNotebook) ? 0.58 : 1)
 
             Button {
                 PythonRuntime.shared.stop()
@@ -512,7 +512,7 @@ struct ContentView: View {
 
     private func appendConsoleChunk(_ chunk: String) {
         guard !chunk.isEmpty else { return }
-        pendingConsoleOutput += chunk
+        pendingConsoleOutput = Self.lastCharacters(of: pendingConsoleOutput + chunk, limit: 100_000)
         guard !consoleFlushScheduled else { return }
         consoleFlushScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) {
@@ -523,15 +523,15 @@ struct ContentView: View {
     private func flushConsoleBuffer() {
         consoleFlushScheduled = false
         guard !pendingConsoleOutput.isEmpty else { return }
-        output += pendingConsoleOutput
+        output = Self.lastCharacters(of: output + pendingConsoleOutput, limit: 100_000)
         pendingConsoleOutput = ""
-        visibleOutput = Self.lastCharacters(of: output, limit: 100_000)
+        visibleOutput = output
     }
 
     private func setConsoleOutput(_ text: String) {
         pendingConsoleOutput = ""
-        output = text
-        visibleOutput = Self.lastCharacters(of: text, limit: 100_000)
+        output = Self.lastCharacters(of: text, limit: 100_000)
+        visibleOutput = output
     }
 
     private static func lastCharacters(of text: String, limit: Int) -> String {
@@ -549,7 +549,7 @@ struct ContentView: View {
     }
 
     private func runScript() {
-        guard !isRunning else { return }
+        guard !isRunning, !isNotebook else { return }
         isRunning = true
         consoleInput = ""
         persistedRunActive = true
@@ -570,8 +570,8 @@ struct ContentView: View {
             let elapsed = elapsedLabel
             BackgroundExecutionManager.shared.endSession(success: result.succeeded)
             flushConsoleBuffer()
-            output = result.output
-            visibleOutput = Self.lastCharacters(of: result.output, limit: 100_000)
+            output = Self.lastCharacters(of: result.output, limit: 100_000)
+            visibleOutput = output
             isRunning = false
             persistedRunActive = false
             runStartedAt = nil
@@ -622,6 +622,8 @@ struct ContentView: View {
             }
 
             source = importedText
+            activeFilePath = ""
+            isNotebook = url.pathExtension.lowercased() != "py"
             fileName = url.lastPathComponent
             setConsoleOutput("Opened \(fileName) · \(source.utf8.count) bytes")
             selectedTab = 0
