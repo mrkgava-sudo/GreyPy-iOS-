@@ -96,6 +96,15 @@ jobs:
           echo "Bundled arm64 extension modules: $(find "$DEST_STDLIB/lib-dynload" -type f | wc -l | tr -d ' ')"
           du -sh "$APP_PATH/python"
 
+          # Ship Mozilla CA roots because iOS has no Unix system CA directory.
+          python3 -m pip install --disable-pip-version-check --no-deps \
+            --target /tmp/greypy-certifi certifi
+          mkdir -p "$APP_PATH/certifi"
+          cp /tmp/greypy-certifi/certifi/cacert.pem "$APP_PATH/certifi/cacert.pem"
+          test -s "$APP_PATH/certifi/cacert.pem"
+          echo "Bundled CA certificate count: $(grep -c 'BEGIN CERTIFICATE' "$APP_PATH/certifi/cacert.pem")"
+          ls -lh "$APP_PATH/certifi/cacert.pem"
+
       - name: Package unsigned IPA
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/GreyPy.app"
