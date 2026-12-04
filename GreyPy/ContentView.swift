@@ -633,6 +633,32 @@ struct ContentView: View {
         }
     }
 
+    private func openWorkspaceFile(_ url: URL) {
+        do {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            source = text
+            fileName = url.lastPathComponent
+            activeFilePath = url.path
+            isNotebook = url.pathExtension.lowercased() != "py"
+            selectedTab = 0
+            setConsoleOutput("Opened \(fileName) · \(text.utf8.count) bytes")
+        } catch {
+            setConsoleOutput("Could not open file: \(error.localizedDescription)")
+            selectedTab = 1
+        }
+    }
+
+    private func scheduleAutosave(_ value: String) {
+        guard !activeFilePath.isEmpty else { return }
+        let destination = URL(fileURLWithPath: activeFilePath)
+        autosaveTask?.cancel()
+        autosaveTask = Task {
+            try? await Task.sleep(nanoseconds: 650_000_000)
+            guard !Task.isCancelled else { return }
+            try? value.write(to: destination, atomically: true, encoding: .utf8)
+        }
+    }
+
     private func saveConsoleOutput() {
         do {
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -649,13 +675,22 @@ struct ContentView: View {
     private func saveFile() {
         do {
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            let baseName = URL(fileURLWithPath: fileName).lastPathComponent
-            let safeBaseName = baseName.isEmpty ? "main.py" : baseName
-            let safeName = safeBaseName.lowercased().hasSuffix(".py") ? safeBaseName : "\(safeBaseName).py"
-            let destination = documents.appendingPathComponent(safeName)
+            let destination: URL
+            if !activeFilePath.isEmpty {
+                destination = URL(fileURLWithPath: activeFilePath)
+            } else {
+                let baseName = URL(fileURLWithPath: fileName).lastPathComponent
+                let fallback = isNotebook ? "Notebook.txt" : "main.py"
+                let safeBaseName = baseName.isEmpty ? fallback : baseName
+                let hasExtension = !URL(fileURLWithPath: safeBaseName).pathExtension.isEmpty
+                let safeName = hasExtension ? safeBaseName : (isNotebook ? "\(safeBaseName).txt" : "\(safeBaseName).py")
+                destination = documents.appendingPathComponent(safeName)
+                activeFilePath = destination.path
+            }
             try source.write(to: destination, atomically: true, encoding: .utf8)
-            fileName = safeName
-            setConsoleOutput("Saved Documents/\(safeName)")
+            fileName = destination.lastPathComponent
+            let relative = destination.path.replacingOccurrences(of: documents.path + "/", with: "")
+            setConsoleOutput("Saved Documents/\(relative)")
             showSaved = true
         } catch {
             setConsoleOutput("Could not save file: \(error.localizedDescription)")
