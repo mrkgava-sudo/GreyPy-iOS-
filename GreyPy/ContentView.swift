@@ -503,9 +503,9 @@ struct ContentView: View {
 
     private static func lastLines(of text: String, limit: Int) -> String {
         guard limit > 0 else { return "" }
-        let lines = text.split(separator: "\\n", omittingEmptySubsequences: false)
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
         guard lines.count > limit else { return text }
-        return lines.suffix(limit).joined(separator: "\\n")
+        return lines.suffix(limit).joined(separator: "\n")
     }
 
     private func sendConsoleInput() {
