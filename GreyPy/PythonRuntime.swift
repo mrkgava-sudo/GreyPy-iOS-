@@ -13,11 +13,11 @@ final class PythonRuntime {
 
     private init() {}
 
-    func run(source: String, fileName: String, completion: @escaping (PythonRunResult) -> Void) {
+    func run(source: String, fileName: String, onOutput: @escaping (String) -> Void, completion: @escaping (PythonRunResult) -> Void) {
         queue.async {
             do {
                 try self.initializeIfNeeded()
-                let result = try self.execute(source: source, fileName: fileName)
+                let result = try self.execute(source: source, fileName: fileName, onOutput: onOutput)
                 DispatchQueue.main.async { completion(result) }
             } catch {
                 let diagnostic = self.previousDiagnostic ?? "No runtime diagnostic log was created."
@@ -133,11 +133,36 @@ final class PythonRuntime {
         recordStage("GIL released after initialization")
     }
 
-    private func execute(source: String, fileName: String) throws -> PythonRunResult {
+    private func execute(source: String, fileName: String, onOutput: @escaping (String) -> Void) throws -> PythonRunResult {
         recordStage("Preparing script: \(fileName)")
         recordStage("User source UTF-8 bytes: \(source.utf8.count)")
         try? FileManager.default.removeItem(at: stopURL)
         let outputURL = documentsURL.appendingPathComponent("greypy-output-\(UUID().uuidString).txt")
+        FileManager.default.createFile(atPath: outputURL.path, contents: Data())
+
+        // Tail the output file on a separate queue while CPython is executing.
+        // Python opens it in line-buffered mode, so print() lines appear promptly.
+        let streamQueue = DispatchQueue(label: "dev.grey.greypy.output-stream", qos: .userInitiated)
+        var readOffset: UInt64 = 0
+        let streamTimer = DispatchSource.makeTimerSource(queue: streamQueue)
+        streamTimer.schedule(deadline: .now(), repeating: .milliseconds(150))
+        streamTimer.setEventHandler {
+            guard let handle = try? FileHandle(forReadingFrom: outputURL) else { return }
+            defer { try? handle.close() }
+            do {
+                try handle.seek(toOffset: readOffset)
+                let data = try handle.readToEnd() ?? Data()
+                guard !data.isEmpty else { return }
+                readOffset += UInt64(data.count)
+                let chunk = String(decoding: data, as: UTF8.self)
+                DispatchQueue.main.async { onOutput(chunk) }
+            } catch {
+                // A short-lived read race while Python is writing is harmless;
+                // the next poll will retry from the same byte offset.
+            }
+        }
+        streamTimer.resume()
+
         let source64 = Data(source.utf8).base64EncodedString()
         let fileName64 = Data(fileName.utf8).base64EncodedString()
         let output64 = Data(outputURL.path.utf8).base64EncodedString()
@@ -151,7 +176,7 @@ final class PythonRuntime {
         _out_path = base64.b64decode('\(output64)').decode('utf-8')
         _stop_path = base64.b64decode('\(stop64)').decode('utf-8')
         _work_dir = base64.b64decode('\(workDir64)').decode('utf-8')
-        _out = open(_out_path, 'w', encoding='utf-8')
+        _out = open(_out_path, 'w', encoding='utf-8', buffering=1)
         _oldout, _olderr = sys.stdout, sys.stderr
         sys.stdout = sys.stderr = _out
         _stopped = False
@@ -189,6 +214,24 @@ final class PythonRuntime {
         }
         PyGILState_Release(gil)
         recordStage("GIL released after script")
+
+        // Stop polling, then drain the final bytes before delivering completion.
+        streamTimer.cancel()
+        let finalChunk = streamQueue.sync { () -> String in
+            guard let handle = try? FileHandle(forReadingFrom: outputURL) else { return "" }
+            defer { try? handle.close() }
+            do {
+                try handle.seek(toOffset: readOffset)
+                let data = try handle.readToEnd() ?? Data()
+                readOffset += UInt64(data.count)
+                return String(decoding: data, as: UTF8.self)
+            } catch {
+                return ""
+            }
+        }
+        if !finalChunk.isEmpty {
+            DispatchQueue.main.async { onOutput(finalChunk) }
+        }
 
         let output = (try? String(contentsOf: outputURL, encoding: .utf8)) ?? ""
         let outputExists = FileManager.default.fileExists(atPath: outputURL.path)
