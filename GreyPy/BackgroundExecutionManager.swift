@@ -31,6 +31,10 @@ final class BackgroundExecutionManager {
         stopWork = onExpiration
         didEndSession = false
 
+        // Keep a short UIKit background assertion as a bridge while iOS
+        // launches the continued-processing task. It is not a 60-minute grant.
+        beginFallbackTask()
+
         if #available(iOS 26.0, *), registerContinuedTask() {
             let request = BGContinuedProcessingTaskRequest(
                 identifier: taskIdentifier,
@@ -42,15 +46,9 @@ final class BackgroundExecutionManager {
 
             do {
                 try BGTaskScheduler.shared.submit(request)
-                return "Background support requested · 60-minute session limit"
+                return "iOS continued processing requested · waiting for system start"
             } catch {
-                // Fall through to the short UIKit background-time fallback.
-            }
-        }
-
-        fallbackTask = UIApplication.shared.beginBackgroundTask(withName: "GreyPy Python") { [weak self] in
-            Task { @MainActor in
-                self?.expireSession()
+                // Keep the short UIKit assertion as a best-effort fallback.
             }
         }
 
@@ -89,6 +87,7 @@ final class BackgroundExecutionManager {
         }
 
         continuedTask = task
+        endFallbackTask()
         task.progress.totalUnitCount = 3600
         task.progress.completedUnitCount = 0
         task.expirationHandler = { [weak self] in
@@ -133,6 +132,7 @@ final class BackgroundExecutionManager {
         didEndSession = true
         progressTimer?.invalidate()
         progressTimer = nil
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskIdentifier)
 
         if let task = continuedTask {
             task.expirationHandler = nil
@@ -149,11 +149,27 @@ final class BackgroundExecutionManager {
         sessionStartedAt = nil
     }
 
+    private func beginFallbackTask() {
+        guard fallbackTask == .invalid else { return }
+        fallbackTask = UIApplication.shared.beginBackgroundTask(withName: "GreyPy Python") { [weak self] in
+            Task { @MainActor in
+                self?.expireSession()
+            }
+        }
+    }
+
+    private func endFallbackTask() {
+        guard fallbackTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(fallbackTask)
+        fallbackTask = .invalid
+    }
+
     private func expireSession() {
         guard !didEndSession else { return }
         didEndSession = true
         progressTimer?.invalidate()
         progressTimer = nil
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskIdentifier)
 
         // Ask the Python trace hook to stop and release the system task promptly.
         stopWork?()
