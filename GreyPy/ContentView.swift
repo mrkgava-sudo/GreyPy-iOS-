@@ -118,9 +118,11 @@ struct ContentView: View {
             CircleActionButton(symbol: "folder", label: "Open Python file") {
                 showImporter = true
             }
+            .disabled(isRunning)
             CircleActionButton(symbol: "square.and.arrow.down", label: "Save Python file") {
                 saveFile()
             }
+            .disabled(isRunning)
         }
         .padding(7)
         .background(surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
@@ -305,6 +307,8 @@ struct ContentView: View {
         Task { await liveActivity.start(fileName: fileName) }
 
         PythonRuntime.shared.run(source: source, fileName: fileName, onOutput: { chunk in
+            // Ignore buffered stream callbacks arriving after completion.
+            guard isRunning else { return }
             output += chunk
         }) { result in
             let elapsed = elapsedLabel
