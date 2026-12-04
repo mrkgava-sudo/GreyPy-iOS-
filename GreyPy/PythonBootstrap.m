@@ -77,3 +77,28 @@ NSString * _Nullable GreyPyInitializePython(NSString *pythonHome, NSString *pyth
     PyConfig_Clear(&config);
     return nil;
 }
+
+// Capture the active CPython exception while the GIL is still held.
+NSString * _Nullable GreyPyTakePythonError(void) {
+    if (!PyErr_Occurred()) {
+        return nil;
+    }
+
+    PyObject *type = NULL;
+    PyObject *value = NULL;
+    PyObject *traceback = NULL;
+    PyErr_Fetch(&type, &value, &traceback);
+    PyErr_NormalizeException(&type, &value, &traceback);
+
+    PyObject *textObject = value ? PyObject_Str(value) : NULL;
+    const char *utf8 = textObject ? PyUnicode_AsUTF8(textObject) : NULL;
+    NSString *message = utf8
+        ? [NSString stringWithUTF8String:utf8]
+        : @"Unknown Python exception (unable to format exception)";
+
+    Py_XDECREF(textObject);
+    Py_XDECREF(type);
+    Py_XDECREF(value);
+    Py_XDECREF(traceback);
+    return message;
+}
