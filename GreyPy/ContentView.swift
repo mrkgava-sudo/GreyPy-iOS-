@@ -16,6 +16,7 @@ struct ContentView: View {
 
     @State private var showImporter = false
     @State private var showSaved = false
+    @State private var savedMessage = "Saved to GreyPy/Documents."
     @State private var isRunning = false
     @State private var runStartedAt: Date?
     @StateObject private var liveActivity = LiveActivityManager()
@@ -56,7 +57,7 @@ struct ContentView: View {
         .alert("File saved", isPresented: $showSaved) {
             Button("Done", role: .cancel) { }
         } message: {
-            Text("Saved to GreyPy/Documents.")
+            Text(savedMessage)
         }
         .onAppear {
             if persistedRunActive && !isRunning {
@@ -185,6 +186,13 @@ struct ContentView: View {
                     UIPasteboard.general.string = output
                 } label: {
                     Label("Copy", systemImage: "doc.on.doc")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.58))
+                }
+                .disabled(output.isEmpty)
+
+                Button(action: saveConsoleOutput) {
+                    Label("Save", systemImage: "square.and.arrow.down")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.white.opacity(0.58))
                 }
@@ -369,6 +377,19 @@ struct ContentView: View {
             selectedTab = 0
         } catch {
             output = "Could not open file: \(error.localizedDescription)"
+            selectedTab = 1
+        }
+    }
+
+    private func saveConsoleOutput() {
+        do {
+            let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let destination = documents.appendingPathComponent("greypy-console.txt")
+            try output.write(to: destination, atomically: true, encoding: .utf8)
+            savedMessage = "Console output saved as Documents/greypy-console.txt."
+            showSaved = true
+        } catch {
+            output = "Could not save console output: \(error.localizedDescription)"
             selectedTab = 1
         }
     }
