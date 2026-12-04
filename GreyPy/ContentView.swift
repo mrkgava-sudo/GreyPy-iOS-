@@ -15,6 +15,11 @@ struct ContentView: View {
     @AppStorage("greypy.run.active") private var persistedRunActive = false
 
     @State private var showImporter = false
+    @State private var showSettings = false
+    @State private var animateAmbient = false
+    @AppStorage("greypy.effects.glass") private var glassEnabled = true
+    @AppStorage("greypy.effects.ambient") private var ambientEnabled = true
+    @AppStorage("greypy.effects.haptics") private var hapticsEnabled = true
     @State private var showSaved = false
     @State private var savedMessage = "Saved to GreyPy/Documents."
     @State private var isRunning = false
@@ -45,8 +50,24 @@ struct ContentView: View {
         .padding(.top, 8)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(background.ignoresSafeArea())
+        .background {
+            ZStack {
+                background.ignoresSafeArea()
+                if ambientEnabled {
+                    Circle().fill(Color.purple.opacity(0.25)).frame(width: 260, height: 260)
+                        .blur(radius: 90).offset(x: animateAmbient ? 145 : -135, y: animateAmbient ? -310 : -180)
+                    Circle().fill(Color.blue.opacity(0.19)).frame(width: 230, height: 230)
+                        .blur(radius: 95).offset(x: animateAmbient ? -150 : 130, y: animateAmbient ? 300 : 220)
+                }
+            }.ignoresSafeArea()
+        }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showSettings) {
+            settingsSheet
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
+        }
         .fileImporter(
             isPresented: $showImporter,
             allowedContentTypes: [.plainText, UTType(filenameExtension: "py") ?? .plainText],
@@ -60,6 +81,9 @@ struct ContentView: View {
             Text(savedMessage)
         }
         .onAppear {
+            withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
+                animateAmbient = true
+            }
             if persistedRunActive && !isRunning {
                 output = "The previous Python session was interrupted by iOS."
                 persistedRunActive = false
@@ -91,6 +115,20 @@ struct ContentView: View {
 
             Spacer()
 
+            Button {
+                showSettings = true
+                if hapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .frame(width: 38, height: 38)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.15), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 3)
+
             HStack(spacing: 6) {
                 Circle()
                     .fill(isRunning ? accent : Color.white.opacity(0.35))
@@ -102,7 +140,8 @@ struct ContentView: View {
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 8)
-            .background(surface, in: Capsule())
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
         }
         .padding(.top, 6)
     }
@@ -126,7 +165,11 @@ struct ContentView: View {
             .disabled(isRunning)
         }
         .padding(7)
-        .background(surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .background(glassEnabled ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface),
+                    in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous)
+            .stroke(.white.opacity(glassEnabled ? 0.16 : 0.055), lineWidth: 1))
+        .shadow(color: Color.purple.opacity(glassEnabled ? 0.10 : 0), radius: 22, y: 8)
     }
 
     private var editor: some View {
@@ -160,12 +203,13 @@ struct ContentView: View {
                 .padding(.top, 5)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(surface)
+        .background(glassEnabled ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface))
         .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 19, style: .continuous)
-                .stroke(.white.opacity(0.055), lineWidth: 1)
+                .stroke(.white.opacity(glassEnabled ? 0.16 : 0.055), lineWidth: 1)
         }
+        .shadow(color: Color.purple.opacity(glassEnabled ? 0.10 : 0), radius: 24, y: 9)
     }
 
     private var console: some View {
@@ -301,6 +345,73 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
+    private var settingsSheet: some View {
+        NavigationStack {
+            VStack(spacing: 14) {
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Color.purple.opacity(0.95))
+                        .frame(width: 48, height: 48)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("GreyPy appearance")
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                        Text("Liquid glass · motion · feedback")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.48))
+                    }
+                    Spacer()
+                }
+                VStack(spacing: 0) {
+                    Toggle(isOn: $glassEnabled.animation(.spring(response: 0.38, dampingFraction: 0.76))) {
+                        settingLabel("Liquid glass", detail: "Translucent panels and glossy edges", icon: "drop.halffull")
+                    }.padding(16)
+                    Divider().overlay(.white.opacity(0.08)).padding(.leading, 58)
+                    Toggle(isOn: $ambientEnabled.animation(.easeInOut(duration: 0.5))) {
+                        settingLabel("Ambient motion", detail: "Slow moving violet light", icon: "sun.max.fill")
+                    }.padding(16)
+                    Divider().overlay(.white.opacity(0.08)).padding(.leading, 58)
+                    Toggle(isOn: $hapticsEnabled) {
+                        settingLabel("Haptic feedback", detail: "Soft touch response", icon: "waveform")
+                    }.padding(16)
+                }
+                .toggleStyle(LiquidGlassToggleStyle(haptics: hapticsEnabled))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+                .shadow(color: .purple.opacity(0.12), radius: 24, y: 8)
+                Spacer(minLength: 0)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(background.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("APPEARANCE").font(.system(size: 10, weight: .bold, design: .rounded))
+                        .tracking(1.8).foregroundStyle(.white.opacity(0.55))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { showSettings = false }
+                        .tint(Color.purple.opacity(0.95))
+                }
+            }
+        }
+    }
+
+    private func settingLabel(_ title: String, detail: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color(red: 0.77, green: 0.65, blue: 1))
+                .frame(width: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 14, weight: .semibold, design: .rounded))
+                Text(detail).font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.44))
+            }
+        }
+    }
+
     private func runScript() {
         guard !isRunning else { return }
         isRunning = true
@@ -427,5 +538,40 @@ private struct CircleActionButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+
+private struct LiquidGlassToggleStyle: ToggleStyle {
+    var haptics = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack {
+            configuration.label
+            Spacer(minLength: 12)
+            Button {
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
+                    configuration.isOn.toggle()
+                }
+                if haptics { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+            } label: {
+                Capsule()
+                    .fill(configuration.isOn
+                        ? LinearGradient(colors: [Color(red: 0.68, green: 0.48, blue: 1), Color(red: 0.34, green: 0.30, blue: 0.92)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        : LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.07)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 54, height: 32)
+                    .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                        Circle().fill(.ultraThinMaterial)
+                            .overlay(Circle().fill(.white.opacity(0.82)))
+                            .overlay(Circle().stroke(.white.opacity(0.8), lineWidth: 1))
+                            .frame(width: 26, height: 26).padding(3)
+                            .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
+                    }
+                    .overlay(Capsule().stroke(.white.opacity(configuration.isOn ? 0.36 : 0.18), lineWidth: 1))
+                    .shadow(color: configuration.isOn ? .purple.opacity(0.42) : .clear, radius: 12, y: 3)
+            }
+            .buttonStyle(.plain)
+        }
+        .contentShape(Rectangle())
     }
 }
