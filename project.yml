@@ -38,6 +38,8 @@ targets:
         NSSupportsLiveActivities: true
         BGTaskSchedulerPermittedIdentifiers:
           - dev.grey.greypy.python-run
+        UIBackgroundModes:
+          - processing
   GreyPyWidget:
     type: app-extension
     platform: iOS
