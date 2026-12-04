@@ -164,10 +164,11 @@ final class PythonRuntime {
         recordStage("Acquiring GIL for script")
         let gil = PyGILState_Ensure()
         recordStage("GIL acquired; entering Python bootstrap")
-        let status = bootstrap.withCString { PyRun_SimpleString($0) }
-        recordStage("Python bootstrap returned status \(status)")
-        if status != 0, let pythonError = GreyPyTakePythonError() {
-            recordStage("Python bootstrap exception: \(pythonError)")
+        let pythonError = GreyPyRunString(bootstrap)
+        let status = pythonError == nil ? 0 : -1
+        recordStage("Python bootstrap returned status \\(status)")
+        if let pythonError {
+            recordStage("Python bootstrap exception: \\(pythonError)")
         }
         PyGILState_Release(gil)
         recordStage("GIL released after script")
