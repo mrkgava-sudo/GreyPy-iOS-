@@ -305,9 +305,22 @@ final class PythonRuntime {
             DispatchQueue.main.async { onOutput(finalChunk) }
         }
 
-        let output = (try? String(contentsOf: outputURL, encoding: .utf8)) ?? ""
         let outputExists = FileManager.default.fileExists(atPath: outputURL.path)
-        let outputSize = ((try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size]) as? NSNumber)?.intValue ?? -1
+        let outputSize = ((try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size]) as? NSNumber)?.intValue ?? 0
+        let outputTail: String = {
+            guard let handle = try? FileHandle(forReadingFrom: outputURL) else { return "" }
+            defer { try? handle.close() }
+            let tailByteLimit: UInt64 = 400_000
+            let startOffset = outputSize > Int(tailByteLimit) ? UInt64(outputSize) - tailByteLimit : 0
+            do {
+                try handle.seek(toOffset: startOffset)
+                let data = try handle.readToEnd() ?? Data()
+                return String(String(decoding: data, as: UTF8.self).suffix(100_000))
+            } catch {
+                return ""
+            }
+        }()
+        let output = outputTail
         recordStage("Output file exists: \(outputExists), bytes: \(outputSize), PyRun status: \(status)")
         try? FileManager.default.removeItem(at: outputURL)
 
