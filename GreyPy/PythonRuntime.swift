@@ -124,13 +124,15 @@ final class PythonRuntime {
         let fileName64 = Data(fileName.utf8).base64EncodedString()
         let output64 = Data(outputURL.path.utf8).base64EncodedString()
         let stop64 = Data(stopURL.path.utf8).base64EncodedString()
+        let workDir64 = Data(documentsURL.path.utf8).base64EncodedString()
 
         let bootstrap = """
         import base64, os, sys, traceback
-        _src = base64.b64decode('\(source64)').decode('utf-8')
-        _name = base64.b64decode('\(fileName64)').decode('utf-8')
-        _out_path = base64.b64decode('\(output64)').decode('utf-8')
-        _stop_path = base64.b64decode('\(stop64)').decode('utf-8')
+        _src = base64.b64decode('\\(source64)').decode('utf-8')
+        _name = base64.b64decode('\\(fileName64)').decode('utf-8')
+        _out_path = base64.b64decode('\\(output64)').decode('utf-8')
+        _stop_path = base64.b64decode('\\(stop64)').decode('utf-8')
+        _work_dir = base64.b64decode('\\(workDir64)').decode('utf-8')
         _out = open(_out_path, 'w', encoding='utf-8')
         _oldout, _olderr = sys.stdout, sys.stderr
         sys.stdout = sys.stderr = _out
@@ -142,6 +144,7 @@ final class PythonRuntime {
                 raise KeyboardInterrupt('Execution stopped from GreyPy')
             return _greypy_trace
         try:
+            os.chdir(_work_dir)
             sys.settrace(_greypy_trace)
             exec(compile(_src, _name, 'exec'), {'__name__': '__main__', '__file__': _name})
         except BaseException:
