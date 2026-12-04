@@ -190,6 +190,21 @@ struct ContentView: View {
                     .foregroundStyle(.white.opacity(0.78))
                     .lineLimit(1)
                 Spacer()
+                Text("\(source.split(separator: \"\\n\", omittingEmptySubsequences: false).count) lines · \(source.count) chars")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.38))
+                    .lineLimit(1)
+                Button {
+                    UIPasteboard.general.string = source
+                    if hapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(accent)
+                        .padding(6)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Copy Python code")
                 Text("PY")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.38))
@@ -228,6 +243,9 @@ struct ContentView: View {
                     Text("OUTPUT")
                         .tracking(1.4)
                         .foregroundStyle(.white.opacity(0.62))
+                    Text("\(output.count) chars")
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.32))
                 }
                 .font(.system(size: 10, weight: .bold, design: .rounded))
 
@@ -245,7 +263,7 @@ struct ContentView: View {
                 .accessibilityLabel("Copy selected log text")
 
                 Button {
-                    UIPasteboard.general.string = output
+                    UIPasteboard.general.string = output + pendingConsoleOutput
                 } label: {
                     Label("All", systemImage: "doc.on.doc")
                         .font(.system(size: 11, weight: .medium))
@@ -602,7 +620,7 @@ struct ContentView: View {
         do {
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             let destination = documents.appendingPathComponent("greypy-console.txt")
-            try output.write(to: destination, atomically: true, encoding: .utf8)
+            try (output + pendingConsoleOutput).write(to: destination, atomically: true, encoding: .utf8)
             savedMessage = "Console output saved as Documents/greypy-console.txt."
             showSaved = true
         } catch {
