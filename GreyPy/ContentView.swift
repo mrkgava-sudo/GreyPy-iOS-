@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct ContentView: View {
     @SceneStorage("greypy.editor.source") private var source = """
@@ -8,7 +9,7 @@ struct ContentView: View {
     for index in range(5):
         print(index)
     """
-    @SceneStorage("greypy.console.output") private var output = PythonRuntime.shared.previousDiagnostic ?? "Ready"
+    @SceneStorage("greypy.console.output") private var output = ""
     @SceneStorage("greypy.ui.selectedTab") private var selectedTab = 0
     @SceneStorage("greypy.fileName") private var fileName = "main.py"
     @AppStorage("greypy.run.active") private var persistedRunActive = false
@@ -16,23 +17,33 @@ struct ContentView: View {
     @State private var showImporter = false
     @State private var showSaved = false
     @State private var isRunning = false
-    @StateObject private var liveActivity = LiveActivityManager()
     @State private var runStartedAt: Date?
+    @StateObject private var liveActivity = LiveActivityManager()
 
-    private let background = Color(red: 0.075, green: 0.08, blue: 0.09)
-    private let panel = Color(red: 0.13, green: 0.14, blue: 0.15)
+    private let background = Color(red: 0.055, green: 0.063, blue: 0.071)
+    private let surface = Color(red: 0.105, green: 0.118, blue: 0.129)
+    private let elevated = Color(red: 0.145, green: 0.157, blue: 0.169)
+    private let accent = Color(red: 0.62, green: 0.82, blue: 0.72)
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            tabBar
+            workspacePicker
+                .padding(.top, 22)
             if selectedTab == 0 {
                 editor
+                    .padding(.top, 14)
             } else {
                 console
+                    .padding(.top, 14)
             }
-            footer
+            runControls
+                .padding(.top, 14)
         }
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .fileImporter(
@@ -42,171 +53,242 @@ struct ContentView: View {
         ) { result in
             importFile(result)
         }
-        .alert("Saved", isPresented: $showSaved) {
-            Button("OK", role: .cancel) { }
+        .alert("File saved", isPresented: $showSaved) {
+            Button("Done", role: .cancel) { }
         } message: {
-            Text("The file was saved in GreyPy's Documents folder.")
+            Text("Saved to GreyPy/Documents.")
         }
         .onAppear {
-            // A persisted flag means iOS terminated the previous Python session.
             if persistedRunActive && !isRunning {
-                output += "\nPrevious Python session was interrupted by iOS."
+                output = "The previous Python session was interrupted by iOS."
                 persistedRunActive = false
             }
         }
     }
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(elevated)
+                    .frame(width: 44, height: 44)
+                Image(systemName: "chevron.left.forwardslash.chevron.right")
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundStyle(accent)
+            }
+
             VStack(alignment: .leading, spacing: 3) {
                 Text("GreyPy")
-                    .font(.system(size: 23, weight: .semibold))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .tracking(-0.5)
                     .foregroundStyle(.white)
-                Text("Python workspace")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.gray)
+                Text("PYTHON WORKSPACE")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.7)
+                    .foregroundStyle(.white.opacity(0.42))
             }
+
             Spacer()
-            Circle()
-                .fill(Color.gray.opacity(0.35))
-                .frame(width: 34, height: 34)
-                .overlay {
-                    Image(systemName: "chevron.left.forwardslash.chevron.right")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.8))
-                }
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(isRunning ? accent : Color.white.opacity(0.35))
+                    .frame(width: 6, height: 6)
+                Text(isRunning ? "RUNNING" : "READY")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .tracking(0.8)
+                    .foregroundStyle(isRunning ? accent : .white.opacity(0.55))
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8)
+            .background(surface, in: Capsule())
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
+        .padding(.top, 6)
     }
 
-    private var tabBar: some View {
-        HStack(spacing: 8) {
-            tabButton("Editor", index: 0)
-            tabButton("Console", index: 1)
-            Spacer()
-            Text("PYTHON 3.13")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .tracking(1.0)
-                .foregroundStyle(.gray)
+    private var workspacePicker: some View {
+        HStack(spacing: 5) {
+            tabButton("Code", icon: "chevron.left.forwardslash.chevron.right", index: 0)
+            tabButton("Console", icon: "terminal", index: 1)
+            Spacer(minLength: 4)
+            Text("3.13")
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.trailing, 5)
+            CircleActionButton(symbol: "folder", label: "Open Python file") {
+                showImporter = true
+            }
+            CircleActionButton(symbol: "square.and.arrow.down", label: "Save Python file") {
+                saveFile()
+            }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
+        .padding(7)
+        .background(surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 
     private var editor: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
+        VStack(spacing: 0) {
+            HStack(spacing: 9) {
                 Image(systemName: "doc.text")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(accent)
                 Text(fileName)
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.78))
                     .lineLimit(1)
                 Spacer()
-                Button {
-                    showImporter = true
-                } label: {
-                    Image(systemName: "folder")
-                }
-                .accessibilityLabel("Open Python file")
-                Button(action: saveFile) {
-                    Image(systemName: "square.and.arrow.down")
-                }
-                .accessibilityLabel("Save Python file")
+                Text("PY")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.38))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(elevated, in: RoundedRectangle(cornerRadius: 6))
             }
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.gray)
-            .padding(12)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 13)
 
-            Divider().overlay(.white.opacity(0.06))
+            Rectangle()
+                .fill(.white.opacity(0.06))
+                .frame(height: 1)
 
             PythonSyntaxEditor(text: $source)
                 .accessibilityLabel("Python source editor")
+                .padding(.horizontal, 7)
+                .padding(.top, 5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(panel)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .padding(.horizontal, 14)
-        .padding(.bottom, 12)
+        .background(surface)
+        .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                .stroke(.white.opacity(0.055), lineWidth: 1)
+        }
     }
 
     private var console: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 0) {
             HStack {
-                Text("OUTPUT")
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(1.1)
+                HStack(spacing: 8) {
+                    Image(systemName: "terminal")
+                        .foregroundStyle(accent)
+                    Text("OUTPUT")
+                        .tracking(1.4)
+                        .foregroundStyle(.white.opacity(0.62))
+                }
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+
                 Spacer()
-                Button("Clear") { output = "" }
-                    .font(.system(size: 12))
-                    .foregroundStyle(.gray)
+
+                Button {
+                    UIPasteboard.general.string = output
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.58))
+                }
+                .disabled(output.isEmpty)
+
+                Button {
+                    output = ""
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.58))
+                        .padding(.leading, 10)
+                }
+                .accessibilityLabel("Clear console")
             }
-            .foregroundStyle(.gray)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 13)
+
+            Rectangle()
+                .fill(.white.opacity(0.06))
+                .frame(height: 1)
+
             ScrollViewReader { proxy in
                 ScrollView {
-                    Text(output)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.85))
+                    Text(output.isEmpty ? "Output will appear here when your script runs." : output)
+                        .font(.system(size: 12, weight: .regular, design: .monospaced))
+                        .foregroundStyle(output.isEmpty ? .white.opacity(0.32) : .white.opacity(0.82))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
+                        .padding(15)
                         .id("console-bottom")
                 }
                 .onChange(of: output) { _ in
                     proxy.scrollTo("console-bottom", anchor: .bottom)
                 }
             }
-            Spacer(minLength: 0)
         }
-        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(panel)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .padding(.horizontal, 14)
-        .padding(.bottom, 12)
+        .background(surface)
+        .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                .stroke(.white.opacity(0.055), lineWidth: 1)
+        }
     }
 
-    private var footer: some View {
+    private var runControls: some View {
         HStack(spacing: 10) {
             Button(action: runScript) {
-                Label(isRunning ? "Running…" : "Run", systemImage: "play.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(Color.white)
-                    .foregroundStyle(.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                HStack(spacing: 9) {
+                    Image(systemName: isRunning ? "hourglass" : "play.fill")
+                        .font(.system(size: 13, weight: .bold))
+                    Text(isRunning ? "Running…" : "Run script")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                }
+                .foregroundStyle(background)
+                .frame(maxWidth: .infinity)
+                .frame(height: 51)
+                .background(accent, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
             .disabled(isRunning)
+            .opacity(isRunning ? 0.72 : 1)
 
             Button {
                 PythonRuntime.shared.stop()
-                output += "\nStopping Python…"
+                output += "\n[GreyPy] Stop requested…\n"
                 selectedTab = 1
             } label: {
                 Image(systemName: "stop.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(width: 48, height: 44)
-                    .background(panel)
-                    .foregroundStyle(.gray)
-                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(isRunning ? Color.red.opacity(0.9) : .white.opacity(0.25))
+                    .frame(width: 52, height: 51)
+                    .background(surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .stroke(.white.opacity(0.055), lineWidth: 1)
+                    }
             }
             .disabled(!isRunning)
+            .accessibilityLabel("Stop Python script")
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
     }
 
-    private func tabButton(_ title: String, index: Int) -> some View {
+    private func tabButton(_ title: String, icon: String, index: Int) -> some View {
         Button {
-            selectedTab = index
+            withAnimation(.easeInOut(duration: 0.18)) {
+                selectedTab = index
+            }
         } label: {
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(selectedTab == index ? .white : .gray)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(selectedTab == index ? panel : .clear)
-                .clipShape(Capsule())
+            HStack(spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+            }
+            .foregroundStyle(selectedTab == index ? .white : .white.opacity(0.48))
+            .padding(.horizontal, 13)
+            .padding(.vertical, 10)
+            .background {
+                if selectedTab == index {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(elevated)
+                }
+            }
         }
+        .buttonStyle(.plain)
     }
 
     private func runScript() {
@@ -219,7 +301,7 @@ struct ContentView: View {
         let backgroundStatus = BackgroundExecutionManager.shared.begin(fileName: fileName) {
             PythonRuntime.shared.stop()
         }
-        output = "Starting CPython 3.13…\n\(backgroundStatus)"
+        output = "Starting CPython 3.13…\n\(backgroundStatus)\n"
         Task { await liveActivity.start(fileName: fileName) }
 
         PythonRuntime.shared.run(source: source, fileName: fileName, onOutput: { chunk in
@@ -231,7 +313,13 @@ struct ContentView: View {
             isRunning = false
             persistedRunActive = false
             runStartedAt = nil
-            Task { await liveActivity.finish(fileName: fileName, elapsed: elapsed, success: result.succeeded) }
+            Task {
+                await liveActivity.finish(
+                    fileName: fileName,
+                    elapsed: elapsed,
+                    success: result.succeeded
+                )
+            }
         }
     }
 
@@ -248,9 +336,33 @@ struct ContentView: View {
             defer {
                 if accessed { url.stopAccessingSecurityScopedResource() }
             }
-            source = try String(contentsOf: url, encoding: .utf8)
+
+            var coordinationError: NSError?
+            var readError: Error?
+            var importedText: String?
+            let coordinator = NSFileCoordinator()
+            coordinator.coordinate(readingItemAt: url, options: [], error: &coordinationError) { coordinatedURL in
+                do {
+                    importedText = try String(contentsOf: coordinatedURL, encoding: .utf8)
+                } catch {
+                    readError = error
+                }
+            }
+
+            if let coordinationError { throw coordinationError }
+            if let readError { throw readError }
+            guard let importedText else {
+                throw NSError(
+                    domain: "GreyPy.FileImport",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "The selected file could not be read."]
+                )
+            }
+
+            source = importedText
             fileName = url.lastPathComponent
-            output = "Opened \(fileName)"
+            output = "Opened \(fileName) · \(source.utf8.count) bytes"
+            selectedTab = 0
         } catch {
             output = "Could not open file: \(error.localizedDescription)"
             selectedTab = 1
@@ -260,14 +372,35 @@ struct ContentView: View {
     private func saveFile() {
         do {
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            let safeName = fileName.hasSuffix(".py") ? fileName : "\(fileName).py"
+            let baseName = URL(fileURLWithPath: fileName).lastPathComponent
+            let safeBaseName = baseName.isEmpty ? "main.py" : baseName
+            let safeName = safeBaseName.lowercased().hasSuffix(".py") ? safeBaseName : "\(safeBaseName).py"
             let destination = documents.appendingPathComponent(safeName)
             try source.write(to: destination, atomically: true, encoding: .utf8)
-            output = "Saved to Documents/\(safeName)"
+            fileName = safeName
+            output = "Saved Documents/\(safeName)"
             showSaved = true
         } catch {
             output = "Could not save file: \(error.localizedDescription)"
             selectedTab = 1
         }
+    }
+}
+
+private struct CircleActionButton: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.76))
+                .frame(width: 34, height: 34)
+                .background(Color.white.opacity(0.055), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
