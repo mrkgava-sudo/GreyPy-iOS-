@@ -12,6 +12,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Generate GreyPy app icon
+        run: |
+          swift scripts/make_app_icon.swift GreyPy/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          file GreyPy/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
       - name: Select Xcode
         run: |
           XCODE_PATH=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1)
