@@ -31,7 +31,7 @@ final class PythonRuntime {
         }
     }
 
-    // The marker is written from the UI thread, so a running Python trace hook can see it.
+    // The marker is written from the UI thread; the Python trace hook checks it periodically.
     func stop() {
         try? Data("stop".utf8).write(to: stopURL, options: .atomic)
     }
@@ -72,8 +72,10 @@ final class PythonRuntime {
             recordStage("Python runtime already initialized")
             return
         }
+
         try? FileManager.default.removeItem(at: diagnosticURL)
         recordStage("Initializing CPython")
+
         guard let pythonHome = Bundle.main.resourceURL?.appendingPathComponent("python", isDirectory: true),
               FileManager.default.fileExists(atPath: pythonHome.appendingPathComponent("lib").path) else {
             throw RuntimeError.missingRuntime
@@ -82,7 +84,7 @@ final class PythonRuntime {
         recordStage("Python home: \(pythonHome.path)")
         setenv("PYTHONHOME", pythonHome.path, 1)
 
-        // Use a CA bundle shipped inside the app; iOS containers do not
+        // Use the CA bundle shipped inside the app; iOS containers do not
         // provide the conventional /etc/ssl/cert.pem path used by OpenSSL.
         guard let caBundleURL = Bundle.main.resourceURL?
             .appendingPathComponent("certifi", isDirectory: true)
@@ -92,37 +94,45 @@ final class PythonRuntime {
             recordStage(message)
             throw RuntimeError.initializationFailed(message)
         }
+
         setenv("SSL_CERT_FILE", caBundleURL.path, 1)
         setenv("REQUESTS_CA_BUNDLE", caBundleURL.path, 1)
         setenv("CURL_CA_BUNDLE", caBundleURL.path, 1)
-        recordStage("SSL CA bundle: \\(caBundleURL.path)")
-        recordStage("SSL CA bundle bytes: \\(((try? FileManager.default.attributesOfItem(atPath: caBundleURL.path)[.size]) as? NSNumber)?.intValue ?? -1)")
+        recordStage("SSL CA bundle: \(caBundleURL.path)")
+        recordStage("SSL CA bundle bytes: \(((try? FileManager.default.attributesOfItem(atPath: caBundleURL.path)[.size]) as? NSNumber)?.intValue ?? -1)")
 
         let packagesURL = documentsURL.appendingPathComponent("site-packages", isDirectory: true)
         try FileManager.default.createDirectory(at: packagesURL, withIntermediateDirectories: true)
+
         let standardLibraryURL = pythonHome.appendingPathComponent("lib/python3.13", isDirectory: true)
         let dynamicModulesURL = standardLibraryURL.appendingPathComponent("lib-dynload", isDirectory: true)
+
         var searchPaths = [standardLibraryURL.path]
         if FileManager.default.fileExists(atPath: dynamicModulesURL.path) {
             searchPaths.append(dynamicModulesURL.path)
         }
         searchPaths.append(contentsOf: [packagesURL.path, documentsURL.path])
+
         let pythonPath = searchPaths.joined(separator: ":")
         setenv("PYTHONPATH", pythonPath, 1)
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
+
         let encodingsURL = standardLibraryURL.appendingPathComponent("encodings/__init__.py")
         let codecsURL = standardLibraryURL.appendingPathComponent("codecs.py")
         recordStage("Runtime files: encodings=\(FileManager.default.fileExists(atPath: encodingsURL.path)) at \(encodingsURL.path), codecs=\(FileManager.default.fileExists(atPath: codecsURL.path)) at \(codecsURL.path), lib-dynload=\(FileManager.default.fileExists(atPath: dynamicModulesURL.path)) at \(dynamicModulesURL.path)")
         recordStage("Starting configured CPython initialization")
+
         if let initializationError = GreyPyInitializePython(pythonHome.path, pythonPath) {
             recordStage("CPython initialization error: \(initializationError)")
             throw RuntimeError.initializationFailed(initializationError)
         }
+
         guard Py_IsInitialized() != 0 else {
             let message = "Py_InitializeFromConfig returned, but Py_IsInitialized() is false"
             recordStage("Configured initialization returned without an initialized interpreter")
             throw RuntimeError.initializationFailed(message)
         }
+
         recordStage("CPython initialized successfully")
 
         // Py_Initialize leaves the GIL held by the initializing thread.
@@ -137,11 +147,11 @@ final class PythonRuntime {
         recordStage("Preparing script: \(fileName)")
         recordStage("User source UTF-8 bytes: \(source.utf8.count)")
         try? FileManager.default.removeItem(at: stopURL)
+
         let outputURL = documentsURL.appendingPathComponent("greypy-output-\(UUID().uuidString).txt")
         FileManager.default.createFile(atPath: outputURL.path, contents: Data())
 
         // Tail the output file on a separate queue while CPython is executing.
-        // Python opens it in line-buffered mode, so print() lines appear promptly.
         let streamQueue = DispatchQueue(label: "dev.grey.greypy.output-stream", qos: .userInitiated)
         var readOffset: UInt64 = 0
         let streamTimer = DispatchSource.makeTimerSource(queue: streamQueue)
@@ -157,8 +167,7 @@ final class PythonRuntime {
                 let chunk = String(decoding: data, as: UTF8.self)
                 DispatchQueue.main.async { onOutput(chunk) }
             } catch {
-                // A short-lived read race while Python is writing is harmless;
-                // the next poll will retry from the same byte offset.
+                // A short-lived read race while Python is writing is harmless.
             }
         }
         streamTimer.resume()
@@ -170,7 +179,7 @@ final class PythonRuntime {
         let workDir64 = Data(documentsURL.path.utf8).base64EncodedString()
 
         let bootstrap = """
-        import base64, os, sys, traceback
+        import base64, os, sys, traceback, time
         _src = base64.b64decode('\(source64)').decode('utf-8')
         _name = base64.b64decode('\(fileName64)').decode('utf-8')
         _out_path = base64.b64decode('\(output64)').decode('utf-8')
@@ -179,17 +188,32 @@ final class PythonRuntime {
         _out = open(_out_path, 'w', encoding='utf-8', buffering=1)
         _oldout, _olderr = sys.stdout, sys.stderr
         sys.stdout = sys.stderr = _out
-        _stopped = False
+        _greypy_stop_message = 'Execution stopped from GreyPy'
+        _greypy_line_counter = 0
+        _greypy_next_check = 0.0
+
         def _greypy_trace(frame, event, arg):
-            global _stopped
-            if os.path.exists(_stop_path):
-                _stopped = True
-                raise KeyboardInterrupt('Execution stopped from GreyPy')
+            global _greypy_line_counter, _greypy_next_check
+            if event == 'line':
+                _greypy_line_counter += 1
+                if _greypy_line_counter >= 128:
+                    _greypy_line_counter = 0
+                    now = time.monotonic()
+                    if now >= _greypy_next_check:
+                        _greypy_next_check = now + 0.20
+                        if os.path.exists(_stop_path):
+                            raise KeyboardInterrupt(_greypy_stop_message)
             return _greypy_trace
+
         try:
             os.chdir(_work_dir)
             sys.settrace(_greypy_trace)
             exec(compile(_src, _name, 'exec'), {'__name__': '__main__', '__file__': _name})
+        except KeyboardInterrupt as exc:
+            if str(exc) == _greypy_stop_message:
+                _out.write('\\n[GreyPy] Execution stopped by user.\\n')
+            else:
+                traceback.print_exc(file=_out)
         except BaseException:
             traceback.print_exc(file=_out)
         finally:
@@ -208,14 +232,13 @@ final class PythonRuntime {
         recordStage("GIL acquired; entering Python bootstrap")
         let pythonError = GreyPyRunString(bootstrap)
         let status = pythonError == nil ? 0 : -1
-        recordStage("Python bootstrap returned status \\(status)")
+        recordStage("Python bootstrap returned status \(status)")
         if let pythonError {
-            recordStage("Python bootstrap exception: \\(pythonError)")
+            recordStage("Python bootstrap exception: \(pythonError)")
         }
         PyGILState_Release(gil)
         recordStage("GIL released after script")
 
-        // Stop polling, then drain the final bytes before delivering completion.
         streamTimer.cancel()
         let finalChunk = streamQueue.sync { () -> String in
             guard let handle = try? FileHandle(forReadingFrom: outputURL) else { return "" }
@@ -229,6 +252,7 @@ final class PythonRuntime {
                 return ""
             }
         }
+
         if !finalChunk.isEmpty {
             DispatchQueue.main.async { onOutput(finalChunk) }
         }
@@ -238,8 +262,19 @@ final class PythonRuntime {
         let outputSize = ((try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size]) as? NSNumber)?.intValue ?? -1
         recordStage("Output file exists: \(outputExists), bytes: \(outputSize), PyRun status: \(status)")
         try? FileManager.default.removeItem(at: outputURL)
-        let succeeded = status == 0 && !output.contains("Traceback (most recent call last):") && !output.isEmpty
-        recordStage(succeeded ? "Script completed successfully" : "Script completed with errors or empty output")
+
+        let wasStopped = output.contains("[GreyPy] Execution stopped by user.")
+        let succeeded = status == 0
+            && !output.contains("Traceback (most recent call last):")
+            && !wasStopped
+            && !output.isEmpty
+
+        if wasStopped {
+            recordStage("Script stopped by user")
+        } else {
+            recordStage(succeeded ? "Script completed successfully" : "Script completed with errors or empty output")
+        }
+
         if output.isEmpty {
             let details = previousDiagnostic ?? "No runtime diagnostics available."
             return PythonRunResult(
@@ -247,6 +282,7 @@ final class PythonRuntime {
                 succeeded: false
             )
         }
+
         return PythonRunResult(output: output, succeeded: succeeded)
     }
 
@@ -256,8 +292,10 @@ final class PythonRuntime {
 
         var errorDescription: String? {
             switch self {
-            case .missingRuntime: return "Embedded CPython files are missing from the app bundle."
-            case .initializationFailed(let message): return "CPython initialization failed: \(message)"
+            case .missingRuntime:
+                return "Embedded CPython files are missing from the app bundle."
+            case .initializationFailed(let message):
+                return "CPython initialization failed: \(message)"
             }
         }
     }
