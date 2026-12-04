@@ -140,12 +140,18 @@ struct ContentView: View {
                     .foregroundStyle(.gray)
             }
             .foregroundStyle(.gray)
-            ScrollView {
-                Text(output)
-                    .font(.system(size: 13, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    Text(output)
+                        .font(.system(size: 13, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                        .id("console-bottom")
+                }
+                .onChange(of: output) { _ in
+                    proxy.scrollTo("console-bottom", anchor: .bottom)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -216,7 +222,9 @@ struct ContentView: View {
         output = "Starting CPython 3.13…\n\(backgroundStatus)"
         Task { await liveActivity.start(fileName: fileName) }
 
-        PythonRuntime.shared.run(source: source, fileName: fileName) { result in
+        PythonRuntime.shared.run(source: source, fileName: fileName, onOutput: { chunk in
+            output += chunk
+        }) { result in
             let elapsed = elapsedLabel
             BackgroundExecutionManager.shared.endSession(success: result.succeeded)
             output = result.output
