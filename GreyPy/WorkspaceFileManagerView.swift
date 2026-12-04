@@ -49,11 +49,20 @@ struct WorkspaceFileManagerView: View {
                 }
 
                 if entries.isEmpty {
-                    ContentUnavailableView(
-                        "Folder is empty",
-                        systemImage: "folder",
-                        description: Text("Create a notebook or Python file using the + menu.")
-                    )
+                    VStack(spacing: 10) {
+                        Image(systemName: "folder")
+                            .font(.system(size: 30, weight: .light))
+                            .foregroundStyle(.secondary)
+                        Text("Folder is empty")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text("Create a notebook or Python file using the + menu.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 34)
+                    .listRowBackground(Color.clear)
                 } else {
                     Section("FILES") {
                         ForEach(entries) { entry in
