@@ -7,28 +7,30 @@ struct PythonSyntaxEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
         view.backgroundColor = .clear
-        view.textColor = UIColor(red: 0.84, green: 0.86, blue: 0.88, alpha: 1)
+        view.textColor = UIColor(red: 0.86, green: 0.88, blue: 0.89, alpha: 1)
         view.font = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
         view.autocorrectionType = .no
         view.autocapitalizationType = .none
         view.smartQuotesType = .no
         view.smartDashesType = .no
+        view.spellCheckingType = .no
         view.delegate = context.coordinator
         view.keyboardDismissMode = .interactive
-        view.textContainerInset = UIEdgeInsets(top: 10, left: 8, bottom: 18, right: 8)
+        view.alwaysBounceVertical = true
+        view.textContainerInset = UIEdgeInsets(top: 12, left: 9, bottom: 24, right: 9)
+        view.textContainer.lineFragmentPadding = 2
         applyHighlight(to: view)
         return view
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
+        context.coordinator.parent = self
         guard view.text != text else { return }
         let selection = view.selectedRange
         view.text = text
         applyHighlight(to: view)
-        view.selectedRange = NSRange(
-            location: min(selection.location, (text as NSString).length),
-            length: 0
-        )
+        let safeLocation = min(selection.location, (text as NSString).length)
+        view.selectedRange = NSRange(location: safeLocation, length: 0)
     }
 
     func makeCoordinator() -> Coordinator {
@@ -44,37 +46,40 @@ struct PythonSyntaxEditor: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
-            let selection = textView.selectedRange
+            // Change only text attributes. Replacing attributedText on every
+            // keystroke can disrupt cursor movement and the iOS keyboard.
             parent.applyHighlight(to: textView)
-            textView.selectedRange = selection
         }
     }
 
     fileprivate func applyHighlight(to view: UITextView) {
         let source = view.text ?? ""
-        let base = UIColor(red: 0.84, green: 0.86, blue: 0.88, alpha: 1)
-        let result = NSMutableAttributedString(
-            string: source,
-            attributes: [
-                .font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular),
-                .foregroundColor: base
-            ]
+        let fullRange = NSRange(location: 0, length: (source as NSString).length)
+        let storage = view.textStorage
+        let base = UIColor(red: 0.86, green: 0.88, blue: 0.89, alpha: 1)
+
+        storage.beginEditing()
+        storage.addAttribute(
+            .font,
+            value: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular),
+            range: fullRange
         )
+        storage.addAttribute(.foregroundColor, value: base, range: fullRange)
+
         let patterns: [(String, UIColor)] = [
-            (#"#[^\n]*"#, UIColor(red: 0.48, green: 0.53, blue: 0.50, alpha: 1)),
-            (#"(?s)("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"#, UIColor(red: 0.76, green: 0.67, blue: 0.49, alpha: 1)),
-            (#"\b(def|class|return|if|elif|else|for|while|in|import|from|as|try|except|finally|raise|with|pass|break|continue|lambda|yield|async|await|and|or|not|is|None|True|False)\b"#, UIColor(red: 0.72, green: 0.65, blue: 0.84, alpha: 1)),
-            (#"\b(print|len|range|str|int|float|list|dict|set|tuple|open|enumerate|zip|sum|min|max|super|self)\b"#, UIColor(red: 0.58, green: 0.72, blue: 0.82, alpha: 1)),
-            (#"\b[0-9]+(?:\.[0-9]+)?\b"#, UIColor(red: 0.78, green: 0.65, blue: 0.49, alpha: 1))
+            (#"#[^\n]*"#, UIColor(red: 0.48, green: 0.59, blue: 0.53, alpha: 1)),
+            (#"(?s)("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"#, UIColor(red: 0.78, green: 0.72, blue: 0.57, alpha: 1)),
+            (#"\b(def|class|return|if|elif|else|for|while|in|import|from|as|try|except|finally|raise|with|pass|break|continue|lambda|yield|async|await|and|or|not|is|None|True|False)\b"#, UIColor(red: 0.73, green: 0.68, blue: 0.88, alpha: 1)),
+            (#"\b(print|len|range|str|int|float|list|dict|set|tuple|open|enumerate|zip|sum|min|max|super|self)\b"#, UIColor(red: 0.57, green: 0.76, blue: 0.84, alpha: 1)),
+            (#"\b[0-9]+(?:\.[0-9]+)?\b"#, UIColor(red: 0.82, green: 0.68, blue: 0.52, alpha: 1))
         ]
 
         for (pattern, color) in patterns {
             guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-            let range = NSRange(source.startIndex..<source.endIndex, in: source)
-            for match in regex.matches(in: source, range: range) {
-                result.addAttribute(.foregroundColor, value: color, range: match.range)
+            for match in regex.matches(in: source, range: fullRange) {
+                storage.addAttribute(.foregroundColor, value: color, range: match.range)
             }
         }
-        view.attributedText = result
+        storage.endEditing()
     }
 }
