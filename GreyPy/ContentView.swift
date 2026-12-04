@@ -89,7 +89,7 @@ struct ContentView: View {
                 animateAmbient = true
             }
             if persistedRunActive && !isRunning {
-                output = "The previous Python session was interrupted by iOS."
+                setConsoleOutput("The previous Python session was interrupted by iOS.")
                 persistedRunActive = false
             }
         }
