@@ -28,6 +28,7 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: GreyPy/BridgingHeader.h
         HEADER_SEARCH_PATHS: "$(inherited) $(PROJECT_DIR)/Vendor/Python/Python.xcframework/ios-arm64/Python.framework/Headers"
     info:
