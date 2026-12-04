@@ -18,13 +18,17 @@ struct ContentView: View {
     @State private var selectedConsoleText = ""
     @SceneStorage("greypy.ui.selectedTab") private var selectedTab = 0
     @SceneStorage("greypy.fileName") private var fileName = "main.py"
+    @SceneStorage("greypy.activeFilePath") private var activeFilePath = ""
+    @State private var isNotebook = false
+    @State private var showFileManager = false
+    @State private var autosaveTask: Task<Void, Never>?
     @AppStorage("greypy.run.active") private var persistedRunActive = false
 
     @State private var showImporter = false
     @State private var showSettings = false
     @State private var animateAmbient = false
     @AppStorage("greypy.effects.glass") private var glassEnabled = true
-    @AppStorage("greypy.effects.ambient") private var ambientEnabled = true
+    @AppStorage("greypy.effects.ambient") private var ambientEnabled = false
     @AppStorage("greypy.effects.haptics") private var hapticsEnabled = true
     @State private var showSaved = false
     @State private var savedMessage = "Saved to GreyPy/Documents."
@@ -33,10 +37,10 @@ struct ContentView: View {
     @State private var runStartedAt: Date?
     @StateObject private var liveActivity = LiveActivityManager()
 
-    private let background = Color(red: 0.055, green: 0.063, blue: 0.071)
-    private let surface = Color(red: 0.105, green: 0.118, blue: 0.129)
-    private let elevated = Color(red: 0.145, green: 0.157, blue: 0.169)
-    private let accent = Color(red: 0.62, green: 0.82, blue: 0.72)
+    private let background = Color(red: 0.035, green: 0.047, blue: 0.055)
+    private let surface = Color(red: 0.075, green: 0.090, blue: 0.100)
+    private let elevated = Color(red: 0.115, green: 0.137, blue: 0.145)
+    private let accent = Color(red: 0.43, green: 0.78, blue: 0.70)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -75,6 +79,15 @@ struct ContentView: View {
                 .presentationDragIndicator(.visible)
                 .preferredColorScheme(.dark)
         }
+        .sheet(isPresented: $showFileManager) {
+            WorkspaceFileManagerView(onOpen: openWorkspaceFile)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
+        }
+        .onChange(of: source) { newValue in
+            scheduleAutosave(newValue)
+        }
         .fileImporter(
             isPresented: $showImporter,
             allowedContentTypes: [.plainText, UTType(filenameExtension: "py") ?? .plainText],
@@ -88,8 +101,11 @@ struct ContentView: View {
             Text(savedMessage)
         }
         .onAppear {
-            withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
-                animateAmbient = true
+            if !activeFilePath.isEmpty,
+               let restored = try? String(contentsOfFile: activeFilePath, encoding: .utf8) {
+                source = restored
+                fileName = URL(fileURLWithPath: activeFilePath).lastPathComponent
+                isNotebook = URL(fileURLWithPath: activeFilePath).pathExtension.lowercased() != "py"
             }
             if persistedRunActive && !isRunning {
                 setConsoleOutput("The previous Python session was interrupted by iOS.")
