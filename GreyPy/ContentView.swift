@@ -552,10 +552,10 @@ struct ContentView: View {
 
             source = importedText
             fileName = url.lastPathComponent
-            output = "Opened \(fileName) · \(source.utf8.count) bytes"
+            setConsoleOutput("Opened \(fileName) · \(source.utf8.count) bytes")
             selectedTab = 0
         } catch {
-            output = "Could not open file: \(error.localizedDescription)"
+            setConsoleOutput("Could not open file: \(error.localizedDescription)")
             selectedTab = 1
         }
     }
@@ -568,7 +568,7 @@ struct ContentView: View {
             savedMessage = "Console output saved as Documents/greypy-console.txt."
             showSaved = true
         } catch {
-            output = "Could not save console output: \(error.localizedDescription)"
+            setConsoleOutput("Could not save console output: \(error.localizedDescription)")
             selectedTab = 1
         }
     }
@@ -582,10 +582,10 @@ struct ContentView: View {
             let destination = documents.appendingPathComponent(safeName)
             try source.write(to: destination, atomically: true, encoding: .utf8)
             fileName = safeName
-            output = "Saved Documents/\(safeName)"
+            setConsoleOutput("Saved Documents/\(safeName)")
             showSaved = true
         } catch {
-            output = "Could not save file: \(error.localizedDescription)"
+            setConsoleOutput("Could not save file: \(error.localizedDescription)")
             selectedTab = 1
         }
     }
