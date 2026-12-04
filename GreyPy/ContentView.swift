@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var showSaved = false
     @State private var savedMessage = "Saved to GreyPy/Documents."
     @State private var isRunning = false
+    @State private var consoleInput = ""
     @State private var runStartedAt: Date?
     @StateObject private var liveActivity = LiveActivityManager()
 
@@ -273,6 +274,34 @@ struct ContentView: View {
                     proxy.scrollTo("console-bottom", anchor: .bottom)
                 }
             }
+
+            Rectangle()
+                .fill(.white.opacity(0.06))
+                .frame(height: 1)
+
+            HStack(spacing: 9) {
+                TextField("Enter input for running script…", text: $consoleInput)
+                    .font(.system(size: 13, weight: .regular, design: .monospaced))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.send)
+                    .onSubmit(sendConsoleInput)
+                    .disabled(!isRunning)
+                    .padding(.horizontal, 12)
+                    .frame(height: 42)
+                    .background(elevated.opacity(0.75), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                Button(action: sendConsoleInput) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(background)
+                        .frame(width: 42, height: 42)
+                        .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .disabled(!isRunning || consoleInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .opacity(!isRunning || consoleInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
+            }
+            .padding(10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(surface)
@@ -412,9 +441,18 @@ struct ContentView: View {
         }
     }
 
+    private func sendConsoleInput() {
+        let value = consoleInput
+        guard isRunning, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        PythonRuntime.shared.sendInput(value)
+        consoleInput = ""
+        if hapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+    }
+
     private func runScript() {
         guard !isRunning else { return }
         isRunning = true
+        consoleInput = ""
         persistedRunActive = true
         selectedTab = 1
         runStartedAt = Date()
