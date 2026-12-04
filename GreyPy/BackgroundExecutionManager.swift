@@ -81,7 +81,7 @@ final class BackgroundExecutionManager {
         }
 
         continuedTask = task
-        task.progress.totalUnitCount = 60
+        task.progress.totalUnitCount = 3600
         task.progress.completedUnitCount = 0
         task.expirationHandler = { [weak self] in
             Task { @MainActor in
@@ -90,7 +90,7 @@ final class BackgroundExecutionManager {
         }
 
         progressTimer?.invalidate()
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+        progressTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.updateProgress()
             }
@@ -107,8 +107,8 @@ final class BackgroundExecutionManager {
         else { return }
 
         let elapsed = max(0, Int(Date().timeIntervalSince(startedAt)))
-        let elapsedMinutes = min(60, elapsed / 60)
-        task.progress.completedUnitCount = Int64(elapsedMinutes)
+        let elapsedSeconds = min(3600, elapsed)
+        task.progress.completedUnitCount = Int64(elapsedSeconds)
         task.updateTitle(
             "GreyPy Python",
             subtitle: String(format: "Running · %02d:%02d / 60:00", elapsed / 60, elapsed % 60)
