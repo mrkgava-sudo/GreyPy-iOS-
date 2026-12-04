@@ -190,7 +190,7 @@ struct ContentView: View {
                     .foregroundStyle(.white.opacity(0.78))
                     .lineLimit(1)
                 Spacer()
-                Text("\(source.split(separator: \"\\n\", omittingEmptySubsequences: false).count) lines · \(source.count) chars")
+                Text("\(source.components(separatedBy: "\n").count) lines · \(source.count) chars")
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.38))
                     .lineLimit(1)
