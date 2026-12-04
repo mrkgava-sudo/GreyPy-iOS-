@@ -16,11 +16,13 @@ final class LiveActivityManager: ObservableObject {
         }
 
         let attributes = GreyPyRunAttributes(sessionName: "Python session")
+        let startedAt = Date()
         let state = GreyPyRunAttributes.ContentState(
             status: "Running",
             fileName: fileName,
             elapsedLabel: "00:00",
-            startedAt: Date()
+            startedAt: startedAt,
+            endsAt: startedAt.addingTimeInterval(60 * 60)
         )
 
         do {
@@ -36,22 +38,26 @@ final class LiveActivityManager: ObservableObject {
 
     func update(status: String, fileName: String, elapsed: String) async {
         guard let activity = activity ?? Activity<GreyPyRunAttributes>.activities.first else { return }
+        let current = activity.content.state
         let state = GreyPyRunAttributes.ContentState(
             status: status,
             fileName: fileName,
             elapsedLabel: elapsed,
-            startedAt: Date()
+            startedAt: current.startedAt,
+            endsAt: current.endsAt
         )
         await activity.update(ActivityContent(state: state, staleDate: nil))
     }
 
     func finish(fileName: String, elapsed: String, success: Bool) async {
         guard let activity = activity ?? Activity<GreyPyRunAttributes>.activities.first else { return }
+        let current = activity.content.state
         let state = GreyPyRunAttributes.ContentState(
             status: success ? "Finished" : "Stopped",
             fileName: fileName,
             elapsedLabel: elapsed,
-            startedAt: Date()
+            startedAt: current.startedAt,
+            endsAt: current.endsAt
         )
         await activity.end(
             ActivityContent(state: state, staleDate: nil),
