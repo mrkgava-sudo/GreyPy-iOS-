@@ -130,12 +130,12 @@ struct WorkspaceFileManagerView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button {
-                            createFile(extension: "txt", folder: "Notebooks", prefix: "Notebook")
+                            createFile(fileExtension: "txt", folder: "Notebooks", prefix: "Notebook")
                         } label: {
                             Label("New notebook", systemImage: "note.text")
                         }
                         Button {
-                            createFile(extension: "py", folder: nil, prefix: "Untitled")
+                            createFile(fileExtension: "py", folder: nil, prefix: "Untitled")
                         } label: {
                             Label("New Python file", systemImage: "chevron.left.forwardslash.chevron.right")
                         }
@@ -199,14 +199,14 @@ struct WorkspaceFileManagerView: View {
         }
     }
 
-    private func createFile(extension fileExtension: String, folder: String?, prefix: String) {
+    private func createFile(fileExtension: String, folder: String?, prefix: String) {
         do {
             var target = directory
             if let folder {
                 target = documentsURL.appendingPathComponent(folder, isDirectory: true)
                 try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
             }
-            let url = uniqueURL(in: target, prefix: prefix, extension: fileExtension)
+            let url = uniqueURL(in: target, prefix: prefix, fileExtension: fileExtension)
             let initial = fileExtension == "py" ? "# \(url.deletingPathExtension().lastPathComponent)\n\n" : "New notebook\n\n"
             try initial.write(to: url, atomically: true, encoding: .utf8)
             if target.standardizedFileURL == directory.standardizedFileURL {
@@ -223,7 +223,7 @@ struct WorkspaceFileManagerView: View {
         }
     }
 
-    private func uniqueURL(in folder: URL, prefix: String, extension fileExtension: String) -> URL {
+    private func uniqueURL(in folder: URL, prefix: String, fileExtension: String) -> URL {
         var index = 1
         while true {
             let name = "\(prefix) \(index).\(fileExtension)"
