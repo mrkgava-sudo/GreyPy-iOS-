@@ -13,6 +13,9 @@ struct ContentView: View {
     @State private var visibleOutput = ""
     @State private var pendingConsoleOutput = ""
     @State private var consoleFlushScheduled = false
+    @State private var consoleSearch = ""
+    @State private var showConsoleSearch = false
+    @State private var selectedConsoleText = ""
     @SceneStorage("greypy.ui.selectedTab") private var selectedTab = 0
     @SceneStorage("greypy.fileName") private var fileName = "main.py"
     @AppStorage("greypy.run.active") private var persistedRunActive = false
@@ -231,13 +234,35 @@ struct ContentView: View {
                 Spacer()
 
                 Button {
+                    UIPasteboard.general.string = selectedConsoleText
+                    selectedConsoleText = ""
+                } label: {
+                    Label("Selection", systemImage: "text.quote")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(selectedConsoleText.isEmpty ? .white.opacity(0.28) : accent)
+                }
+                .disabled(selectedConsoleText.isEmpty)
+                .accessibilityLabel("Copy selected log text")
+
+                Button {
                     UIPasteboard.general.string = output
                 } label: {
-                    Label("Copy", systemImage: "doc.on.doc")
+                    Label("All", systemImage: "doc.on.doc")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.white.opacity(0.58))
                 }
                 .disabled(output.isEmpty)
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showConsoleSearch.toggle()
+                        if !showConsoleSearch { consoleSearch = "" }
+                    }
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(showConsoleSearch ? accent : .white.opacity(0.58))
+                }
 
                 Button(action: saveConsoleOutput) {
                     Label("Save", systemImage: "square.and.arrow.down")
@@ -265,9 +290,23 @@ struct ContentView: View {
                 .fill(.white.opacity(0.06))
                 .frame(height: 1)
 
+            if showConsoleSearch {
+                TextField("Find in log…", text: $consoleSearch)
+                    .font(.system(size: 12, design: .monospaced))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background(elevated.opacity(0.72), in: RoundedRectangle(cornerRadius: 10))
+                    .padding(.horizontal, 10)
+                    .padding(.top, 8)
+            }
+
             ConsoleTextView(
                 text: visibleOutput.isEmpty ? "Output will appear here when your script runs." : visibleOutput,
-                isPlaceholder: visibleOutput.isEmpty
+                isPlaceholder: visibleOutput.isEmpty,
+                searchTerm: consoleSearch,
+                selectedText: $selectedConsoleText
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -648,6 +687,10 @@ private struct LiquidGlassToggleStyle: ToggleStyle {
 private struct ConsoleTextView: UIViewRepresentable {
     let text: String
     let isPlaceholder: Bool
+    let searchTerm: String
+    @Binding var selectedText: String
+
+    func makeCoordinator() -> Coordinator { Coordinator(selectedText: $selectedText) }
 
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
@@ -661,24 +704,48 @@ private struct ConsoleTextView: UIViewRepresentable {
         view.textContainer.lineFragmentPadding = 0
         view.font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         view.textColor = UIColor.white.withAlphaComponent(0.82)
+        view.delegate = context.coordinator
         view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         return view
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
-        let color = isPlaceholder
-            ? UIColor.white.withAlphaComponent(0.32)
-            : UIColor.white.withAlphaComponent(0.82)
-        if view.text != text {
+        context.coordinator.selectedText = $selectedText
+        let color = isPlaceholder ? UIColor.white.withAlphaComponent(0.32) : UIColor.white.withAlphaComponent(0.82)
+        if view.text != text || context.coordinator.lastSearchTerm != searchTerm {
             let wasAtBottom = view.contentOffset.y + view.bounds.height >= view.contentSize.height - 36
-            view.text = text
-            view.textColor = color
+            let attributed = NSMutableAttributedString(string: text, attributes: [
+                .font: UIFont.monospacedSystemFont(ofSize: 12, weight: .regular),
+                .foregroundColor: color
+            ])
+            if !searchTerm.isEmpty {
+                let source = text as NSString
+                var range = NSRange(location: 0, length: source.length)
+                while range.location < source.length {
+                    let match = source.range(of: searchTerm, options: [.caseInsensitive], range: range)
+                    if match.location == NSNotFound { break }
+                    attributed.addAttribute(.backgroundColor, value: UIColor.systemPurple.withAlphaComponent(0.42), range: match)
+                    range.location = match.location + max(match.length, 1)
+                    range.length = source.length - range.location
+                }
+            }
+            view.attributedText = attributed
+            context.coordinator.lastSearchTerm = searchTerm
             if wasAtBottom || isPlaceholder {
                 let bottom = max(0, view.contentSize.height - view.bounds.height + view.contentInset.bottom)
                 view.setContentOffset(CGPoint(x: 0, y: bottom), animated: false)
             }
-        } else {
-            view.textColor = color
+        }
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var selectedText: Binding<String>
+        var lastSearchTerm = ""
+        init(selectedText: Binding<String>) { self.selectedText = selectedText }
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            let range = textView.selectedRange
+            guard range.length > 0 else { selectedText.wrappedValue = ""; return }
+            selectedText.wrappedValue = (textView.text as NSString).substring(with: range)
         }
     }
 }
