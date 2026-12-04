@@ -17,6 +17,14 @@ final class BackgroundExecutionManager {
 
     private init() {}
 
+    /// Register the continued-processing launch handler during app startup,
+    /// before the user can submit a run request.
+    func registerAtLaunch() {
+        if #available(iOS 26.0, *) {
+            _ = registerContinuedTask()
+        }
+    }
+
     /// Call directly from the user's Run-button action while the app is foregrounded.
     func begin(fileName: String, onExpiration: @escaping () -> Void) -> String {
         sessionStartedAt = Date()
