@@ -170,29 +170,28 @@ struct ContentView: View {
     }
 
     private var workspacePicker: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 7) {
             tabButton("Code", icon: "chevron.left.forwardslash.chevron.right", index: 0)
             tabButton("Console", icon: "terminal", index: 1)
-            Spacer(minLength: 4)
-            Text("3.13")
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.5))
-                .padding(.trailing, 5)
-            CircleActionButton(symbol: "folder", label: "Open Python file") {
-                showImporter = true
+            Spacer(minLength: 2)
+            Text("PY 3.13")
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.42))
+                .padding(.trailing, 2)
+            CircleActionButton(symbol: "folder", label: "Open file manager") {
+                showFileManager = true
             }
-            .disabled(isRunning)
-            CircleActionButton(symbol: "square.and.arrow.down", label: "Save Python file") {
+            CircleActionButton(symbol: "square.and.arrow.down", label: "Save current file") {
                 saveFile()
             }
-            .disabled(isRunning)
+            CircleActionButton(symbol: "square.and.arrow.up", label: "Import external file") {
+                showImporter = true
+            }
         }
         .padding(7)
-        .background(glassEnabled ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface),
-                    in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous)
-            .stroke(.white.opacity(glassEnabled ? 0.16 : 0.055), lineWidth: 1))
-        .shadow(color: Color.purple.opacity(glassEnabled ? 0.10 : 0), radius: 22, y: 8)
+        .background(surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .stroke(.white.opacity(0.065), lineWidth: 1))
     }
 
     private var editor: some View {
