@@ -51,6 +51,27 @@ final class PythonRuntime {
         documentsURL.appendingPathComponent(".greypy-runtime.log")
     }
 
+    private var inputURL: URL {
+        documentsURL.appendingPathComponent(".greypy-input.txt")
+    }
+
+    func sendInput(_ value: String) {
+        guard let data = (value + "\n").data(using: .utf8) else { return }
+        let url = inputURL
+        if !FileManager.default.fileExists(atPath: url.path) {
+            FileManager.default.createFile(atPath: url.path, contents: data)
+            return
+        }
+        do {
+            let handle = try FileHandle(forWritingTo: url)
+            defer { try? handle.close() }
+            try handle.seekToEnd()
+            try handle.write(contentsOf: data)
+        } catch {
+            // The console remains usable; a later input can retry.
+        }
+    }
+
     private func recordStage(_ stage: String) {
         let line = "[\(ISO8601DateFormatter().string(from: Date()))] \(stage)\n"
         if let data = line.data(using: .utf8) {
@@ -177,6 +198,8 @@ final class PythonRuntime {
         let fileName64 = Data(fileName.utf8).base64EncodedString()
         let output64 = Data(outputURL.path.utf8).base64EncodedString()
         let stop64 = Data(stopURL.path.utf8).base64EncodedString()
+        let input64 = Data(inputURL.path.utf8).base64EncodedString()
+        try? Data().write(to: inputURL, options: .atomic)
         let workDir64 = Data(documentsURL.path.utf8).base64EncodedString()
 
         let bootstrap = """
@@ -185,10 +208,34 @@ final class PythonRuntime {
         _name = base64.b64decode('\(fileName64)').decode('utf-8')
         _out_path = base64.b64decode('\(output64)').decode('utf-8')
         _stop_path = base64.b64decode('\(stop64)').decode('utf-8')
+        _input_path = base64.b64decode('\(input64)').decode('utf-8')
         _work_dir = base64.b64decode('\(workDir64)').decode('utf-8')
         _out = open(_out_path, 'w', encoding='utf-8', buffering=1)
         _oldout, _olderr = sys.stdout, sys.stderr
         sys.stdout = sys.stderr = _out
+        import builtins
+        _greypy_input_offset = 0
+
+        def _greypy_input(prompt=''):
+            global _greypy_input_offset
+            if prompt:
+                _out.write(str(prompt))
+                _out.flush()
+            while True:
+                try:
+                    with open(_input_path, 'r', encoding='utf-8') as _input_file:
+                        _input_file.seek(_greypy_input_offset)
+                        _line = _input_file.readline()
+                        if _line:
+                            _greypy_input_offset = _input_file.tell()
+                            return _line.rstrip('\\r\\n')
+                except FileNotFoundError:
+                    pass
+                if os.path.exists(_stop_path):
+                    raise KeyboardInterrupt('Execution stopped from GreyPy')
+                time.sleep(0.08)
+
+        builtins.input = _greypy_input
         _greypy_stop_message = 'Execution stopped from GreyPy'
         _greypy_line_counter = 0
         _greypy_next_check = 0.0
