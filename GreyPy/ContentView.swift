@@ -277,7 +277,7 @@ struct ContentView: View {
                 .accessibilityLabel("Copy selected log text")
 
                 Button {
-                    UIPasteboard.general.string = output + pendingConsoleOutput
+                    UIPasteboard.general.string = Self.lastCharacters(of: output + pendingConsoleOutput, limit: 100_000)
                 } label: {
                     Label("All", systemImage: "doc.on.doc")
                         .font(.system(size: 11, weight: .medium))
@@ -558,7 +558,7 @@ struct ContentView: View {
         let backgroundStatus = BackgroundExecutionManager.shared.begin(fileName: fileName) {
             PythonRuntime.shared.stop()
         }
-        output = "Starting CPython 3.13…\n\(backgroundStatus)\n"
+        setConsoleOutput("Starting CPython 3.13…\n\(backgroundStatus)\n")
         Task { await liveActivity.start(fileName: fileName) }
 
         PythonRuntime.shared.run(source: source, fileName: fileName, onOutput: { chunk in
