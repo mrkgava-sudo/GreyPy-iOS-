@@ -413,7 +413,7 @@ final class PythonRuntime {
         // A script that completes without printing is still a successful run.
         // Empty stdout is not an execution error.
         let hasNonzeroExitCode = output.range(
-            of: #"Process finished with exit code -?[1-9]\\d*"#,
+            of: #"Process finished with exit code -?[1-9]\d*"#,
             options: .regularExpression
         ) != nil
         let succeeded = status == 0
