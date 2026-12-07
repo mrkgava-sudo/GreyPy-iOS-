@@ -173,14 +173,15 @@ final class PythonRuntime {
         let outputURL = documentsURL.appendingPathComponent("greypy-output-\(UUID().uuidString).txt")
         FileManager.default.createFile(atPath: outputURL.path, contents: Data())
 
-        // Tail the output file on a separate queue while CPython is executing.
-        let streamQueue = DispatchQueue(label: "dev.grey.greypy.output-stream", qos: .userInitiated)
+        // Keep one reader open for the entire run. Re-opening a FileHandle on
+        // every polling tick creates needless filesystem work on iOS.
+        let streamQueue = DispatchQueue(label: "dev.grey.greypy.output-stream", qos: .utility)
+        let streamHandle = try? FileHandle(forReadingFrom: outputURL)
         var readOffset: UInt64 = 0
         let streamTimer = DispatchSource.makeTimerSource(queue: streamQueue)
-        streamTimer.schedule(deadline: .now(), repeating: .milliseconds(250))
+        streamTimer.schedule(deadline: .now(), repeating: .milliseconds(250), leeway: .milliseconds(40))
         streamTimer.setEventHandler {
-            guard let handle = try? FileHandle(forReadingFrom: outputURL) else { return }
-            defer { try? handle.close() }
+            guard let handle = streamHandle else { return }
             do {
                 try handle.seek(toOffset: readOffset)
                 let data = try handle.readToEnd() ?? Data()
@@ -242,6 +243,10 @@ final class PythonRuntime {
 
         def _greypy_trace(frame, event, arg):
             global _greypy_line_counter, _greypy_next_check
+            # Trace only the user's main file. Tracing every line in imported
+            # standard-library modules adds overhead without improving Stop.
+            if frame.f_code.co_filename != _name:
+                return None
             if event == 'line':
                 _greypy_line_counter += 1
                 if _greypy_line_counter >= 128:
@@ -289,7 +294,7 @@ final class PythonRuntime {
 
         streamTimer.cancel()
         let finalChunk = streamQueue.sync { () -> String in
-            guard let handle = try? FileHandle(forReadingFrom: outputURL) else { return "" }
+            guard let handle = streamHandle else { return "" }
             defer { try? handle.close() }
             do {
                 try handle.seek(toOffset: readOffset)
