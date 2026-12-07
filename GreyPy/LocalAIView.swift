@@ -23,8 +23,8 @@ final class LocalAIEngine: ObservableObject {
     private var model: OpaquePointer?
     private var isPreparing = false
 
-    private let modelFile = "SmolLM2-135M-Instruct-Q4_K_M.gguf"
-    private let modelURL = URL(string: "https://huggingface.co/tensorblock/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q4_K_M.gguf?download=true")!
+    private let modelFile = "SmolLM2-135M-Instruct-Q3_K_M.gguf"
+    private let modelURL = URL(string: "https://huggingface.co/tensorblock/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q3_K_M.gguf?download=true")!
 
     private var localModelURL: URL {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -41,12 +41,39 @@ final class LocalAIEngine: ObservableObject {
         Task {
             do {
                 let destination = localModelURL
+                // Discard incomplete or non-GGUF files left by an interrupted/failed download.
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    let attributes = try FileManager.default.attributesOfItem(atPath: destination.path)
+                    let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+                    let handle = try FileHandle(forReadingFrom: destination)
+                    let magic = try handle.read(upToCount: 4) ?? Data()
+                    try? handle.close()
+                    if size < 50_000_000 || magic != Data("GGUF".utf8) {
+                        try? FileManager.default.removeItem(at: destination)
+                    }
+                }
                 if !FileManager.default.fileExists(atPath: destination.path) {
                     await MainActor.run {
                         self.isDownloading = true
                         self.progressText = "Downloading model · about 105 MB"
                     }
-                    let (temporaryURL, _) = try await URLSession.shared.download(from: modelURL)
+                    let (temporaryURL, response) = try await URLSession.shared.download(from: modelURL)
+                    guard let http = response as? HTTPURLResponse,
+                          (200...299).contains(http.statusCode) else {
+                        throw NSError(domain: "GreyPy.LocalAI", code: 1, userInfo: [
+                            NSLocalizedDescriptionKey: "Model download failed: the server did not return a valid file."
+                        ])
+                    }
+                    let downloadedAttributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                    let downloadedSize = (downloadedAttributes[.size] as? NSNumber)?.int64Value ?? 0
+                    let handle = try FileHandle(forReadingFrom: temporaryURL)
+                    let magic = try handle.read(upToCount: 4) ?? Data()
+                    try? handle.close()
+                    guard downloadedSize >= 50_000_000, magic == Data("GGUF".utf8) else {
+                        throw NSError(domain: "GreyPy.LocalAI", code: 2, userInfo: [
+                            NSLocalizedDescriptionKey: "Downloaded file is not a valid GGUF model."
+                        ])
+                    }
                     try? FileManager.default.removeItem(at: destination)
                     try FileManager.default.moveItem(at: temporaryURL, to: destination)
                 }
@@ -71,7 +98,7 @@ final class LocalAIEngine: ObservableObject {
                             self.isReady = true
                             self.progressText = "Ready · SmolLM2 135M"
                         } else {
-                            self.errorText = "The model file could not be loaded."
+                            self.errorText = "llama.cpp could not open the downloaded GGUF model. Tap Retry to try again."
                             self.progressText = "Model load failed"
                         }
                     }
@@ -317,7 +344,7 @@ struct LocalAIView: View {
                     .background(accent, in: Capsule())
             }
             Spacer()
-            Text("Model size · about 105 MB · Apache 2.0")
+            Text("Model size · about 94 MB · Apache 2.0")
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.35))
                 .padding(.bottom, 24)
