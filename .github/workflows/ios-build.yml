@@ -3,7 +3,7 @@ name: GreyPy iOS Build
 on:
   workflow_dispatch:
   push:
-    branches: [main, redesign/greypy-studio-v3]
+    branches: [main, redesign/greypy-studio-v3, redesign/greypy-minimal-performance-v4]
 
 jobs:
   build:
