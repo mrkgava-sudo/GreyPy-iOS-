@@ -329,11 +329,12 @@ struct ContentView: View {
                 .padding(.top, 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background {
-            ZStack(alignment: .top) {
-                glassEnabled ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface)
-                LinearGradient(colors: [violet.opacity(0.055), .clear], startPoint: .topLeading, endPoint: .center)
-            }
+        .background(glassEnabled ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface))
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [violet.opacity(0.055), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 150)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .allowsHitTesting(false)
         }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(glassEnabled ? 0.15 : 0.075), lineWidth: 1))
