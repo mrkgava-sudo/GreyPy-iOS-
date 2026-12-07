@@ -1,5 +1,5 @@
 name: GreyPy iOS Build
-# Includes the minimal studio and runtime performance branch.
+# Includes the minimal studio, incremental editor and runtime performance branch.
 
 on:
   workflow_dispatch:
