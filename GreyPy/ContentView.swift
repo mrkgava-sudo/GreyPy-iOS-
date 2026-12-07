@@ -27,7 +27,7 @@ struct ContentView: View {
 
     @State private var showImporter = false
     @State private var showSettings = false
-        @AppStorage("greypy.effects.haptics") private var hapticsEnabled = true
+    @AppStorage("greypy.effects.haptics") private var hapticsEnabled = true
     @State private var showSaved = false
     @State private var savedMessage = "Saved to GreyPy/Documents."
     @State private var isRunning = false
@@ -40,13 +40,7 @@ struct ContentView: View {
     private let elevated = Color(red: 0.115, green: 0.137, blue: 0.176)
     private let accent = Color(red: 0.67, green: 0.91, blue: 0.48)
     private let violet = Color(red: 0.62, green: 0.57, blue: 0.98)
-
     @AppStorage("greypy.runtime.keepAwake") private var keepAwake = true
-    private let background = Color(red: 0.035, green: 0.043, blue: 0.059)
-    private let surface = Color(red: 0.075, green: 0.090, blue: 0.118)
-    private let elevated = Color(red: 0.115, green: 0.137, blue: 0.176)
-    private let accent = Color(red: 0.67, green: 0.91, blue: 0.48)
-    private let violet = Color(red: 0.62, green: 0.57, blue: 0.98)
 
     var body: some View {
         VStack(spacing: 12) {
