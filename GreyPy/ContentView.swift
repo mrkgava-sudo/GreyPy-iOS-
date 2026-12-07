@@ -27,6 +27,7 @@ struct ContentView: View {
 
     @State private var showImporter = false
     @State private var showSettings = false
+    @State private var showLocalAI = false
     @AppStorage("greypy.effects.haptics") private var hapticsEnabled = true
     @State private var showSaved = false
     @State private var savedMessage = "Saved to GreyPy/Documents."
@@ -66,6 +67,12 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showLocalAI) {
+            LocalAIView()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
+        }
         .sheet(isPresented: $showSettings) {
             settingsSheet
                 .presentationDetents([.medium, .large])
@@ -139,6 +146,18 @@ struct ContentView: View {
                     .tracking(0.6)
                     .foregroundStyle(.white.opacity(0.7))
             }
+
+            Button {
+                showLocalAI = true
+                if hapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+            } label: {
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(accent)
+                    .frame(width: 34, height: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Local AI")
 
             Button {
                 showSettings = true
