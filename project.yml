@@ -9,6 +9,10 @@ settings:
     SWIFT_VERSION: "5.9"
     IPHONEOS_DEPLOYMENT_TARGET: "16.2"
     TARGETED_DEVICE_FAMILY: "1"
+packages:
+  llama.swift:
+    url: https://github.com/mattt/llama.swift
+    from: 2.9049.0
 targets:
   GreyPy:
     type: application
@@ -17,6 +21,8 @@ targets:
       - path: GreyPy
     dependencies:
       - target: GreyPyWidget
+      - package: llama.swift
+        product: LlamaSwift
       - framework: Vendor/Python/Python.xcframework
         embed: true
     settings:
