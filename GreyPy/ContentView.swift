@@ -38,11 +38,11 @@ struct ContentView: View {
     @State private var runStartedAt: Date?
     @StateObject private var liveActivity = LiveActivityManager()
 
-    private let background = Color(red: 0.035, green: 0.039, blue: 0.055)
-    private let surface = Color(red: 0.075, green: 0.083, blue: 0.108)
-    private let elevated = Color(red: 0.115, green: 0.126, blue: 0.158)
-    private let accent = Color(red: 0.70, green: 0.91, blue: 0.43)
-    private let violet = Color(red: 0.55, green: 0.48, blue: 0.94)
+    private let background = Color(red: 0.035, green: 0.043, blue: 0.059)
+    private let surface = Color(red: 0.075, green: 0.090, blue: 0.118)
+    private let elevated = Color(red: 0.115, green: 0.137, blue: 0.176)
+    private let accent = Color(red: 0.67, green: 0.91, blue: 0.48)
+    private let violet = Color(red: 0.62, green: 0.57, blue: 0.98)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -144,152 +144,141 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [accent.opacity(0.23), violet.opacity(0.19)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(LinearGradient(colors: [accent, Color(red: 0.34, green: 0.69, blue: 0.43)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 Image(systemName: "chevron.left.forwardslash.chevron.right")
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(accent)
+                    .font(.system(size: 19, weight: .black, design: .rounded))
+                    .foregroundStyle(background)
             }
-            .frame(width: 48, height: 48)
-            .overlay(RoundedRectangle(cornerRadius: 17).stroke(.white.opacity(0.09), lineWidth: 1))
+            .frame(width: 46, height: 46)
+            .shadow(color: accent.opacity(0.18), radius: 12, y: 5)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text("GREYPY")
-                        .font(.system(size: 19, weight: .black, design: .rounded))
-                        .tracking(1.3)
+                    Text("GreyPy")
+                        .font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .tracking(-0.7)
                         .foregroundStyle(.white)
-                    Text("STUDIO")
-                        .font(.system(size: 8, weight: .heavy, design: .rounded))
-                        .tracking(1.1)
+                    Text("PRO")
+                        .font(.system(size: 8, weight: .black, design: .rounded))
+                        .tracking(1)
                         .foregroundStyle(accent)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 7)
                         .padding(.vertical, 4)
                         .background(accent.opacity(0.12), in: Capsule())
                 }
-                Text("Python workspace")
+                Text("Your Python environment")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.42))
+                    .foregroundStyle(.white.opacity(0.45))
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(isRunning ? accent : Color(red: 0.34, green: 0.78, blue: 0.55))
-                    .frame(width: 6, height: 6)
-                    .shadow(color: (isRunning ? accent : .green).opacity(0.65), radius: 5)
-                Text(isRunning ? "ACTIVE" : "READY")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .tracking(0.8)
-                    .foregroundStyle(isRunning ? accent : .white.opacity(0.58))
+            VStack(alignment: .trailing, spacing: 5) {
+                HStack(spacing: 5) {
+                    Circle().fill(isRunning ? accent : Color.green).frame(width: 6, height: 6)
+                    Text(isRunning ? "RUNNING" : "READY")
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .tracking(0.8)
+                        .foregroundStyle(isRunning ? accent : .white.opacity(0.68))
+                }
+                Text("CPYTHON 3.13")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.34))
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
-            .background(surface, in: Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.06), lineWidth: 1))
 
             Button {
                 showSettings = true
                 if hapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
             } label: {
-                Image(systemName: "gearshape")
+                Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.76))
+                    .foregroundStyle(.white.opacity(0.78))
                     .frame(width: 40, height: 40)
-                    .background(surface, in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.07), lineWidth: 1))
+                    .background(surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.07), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
         }
     }
 
-    private var workspaceBar: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
+        private var workspaceBar: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .lastTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("WORKSPACE")
                         .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .tracking(1.8)
-                        .foregroundStyle(.white.opacity(0.35))
-                    Text(selectedTab == 0 ? "Code editor" : "Live console")
-                        .font(.system(size: 21, weight: .bold, design: .rounded))
-                        .tracking(-0.5)
+                        .tracking(1.7)
+                        .foregroundStyle(accent.opacity(0.82))
+                    Text(selectedTab == 0 ? "Code editor" : "Console")
+                        .font(.system(size: 25, weight: .bold, design: .rounded))
+                        .tracking(-0.8)
                         .foregroundStyle(.white)
                 }
                 Spacer()
-                HStack(spacing: 5) {
-                    Image(systemName: "cpu")
-                        .font(.system(size: 10, weight: .semibold))
-                    Text("CPY 3.13")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                }
-                .foregroundStyle(accent)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(accent.opacity(0.09), in: Capsule())
+                Text(isNotebook ? "NOTEBOOK" : "PYTHON FILE")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(0.7)
+                    .foregroundStyle(.white.opacity(0.46))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(.white.opacity(0.055), in: Capsule())
             }
 
             HStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    tabButton("Code", icon: "chevron.left.forwardslash.chevron.right", index: 0)
+                HStack(spacing: 3) {
+                    tabButton("Editor", icon: "chevron.left.forwardslash.chevron.right", index: 0)
                     tabButton("Console", icon: "terminal", index: 1)
                 }
                 .padding(4)
-                .background(surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
 
-                Spacer(minLength: 4)
+                Spacer(minLength: 2)
 
-                actionButton("folder", label: "File manager", tint: violet) {
-                    showFileManager = true
-                }
-                actionButton("square.and.arrow.down", label: "Save file", tint: accent) {
-                    saveFile()
-                }
-                actionButton("square.and.arrow.up", label: "Import file", tint: .white) {
-                    showImporter = true
-                }
+                actionButton("folder", label: "File manager", tint: violet) { showFileManager = true }
+                actionButton("square.and.arrow.down", label: "Save file", tint: accent) { saveFile() }
+                actionButton("square.and.arrow.up", label: "Import file", tint: .white) { showImporter = true }
             }
         }
+        .padding(.top, 2)
     }
 
-    private var editor: some View {
+        private var editor: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(accent.opacity(0.12))
-                    Image(systemName: "doc.text")
-                        .font(.system(size: 12, weight: .semibold))
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(accent.opacity(0.13))
+                    Image(systemName: "doc.text.fill")
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(accent)
                 }
-                .frame(width: 29, height: 29)
+                .frame(width: 34, height: 34)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(fileName)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.88))
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.92))
                         .lineLimit(1)
-                    Text(isNotebook ? "NOTEBOOK" : "PYTHON SOURCE")
+                    Text(isNotebook ? "NOTEBOOK DOCUMENT" : "PYTHON SOURCE")
                         .font(.system(size: 8, weight: .bold, design: .rounded))
                         .tracking(1.1)
-                        .foregroundStyle(.white.opacity(0.35))
+                        .foregroundStyle(.white.opacity(0.38))
                 }
 
                 Spacer()
 
-                Text("\(source.components(separatedBy: "\n").count) LINES")
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.38))
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("\(source.components(separatedBy: "\n").count)")
+                        .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.9))
+                    Text("LINES")
+                        .font(.system(size: 7, weight: .bold, design: .rounded))
+                        .tracking(1)
+                        .foregroundStyle(.white.opacity(0.35))
+                }
 
                 Button {
                     UIPasteboard.general.string = source
@@ -298,66 +287,64 @@ struct ContentView: View {
                     Image(systemName: "doc.on.doc")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(accent)
-                        .frame(width: 32, height: 32)
-                        .background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 9))
+                        .frame(width: 34, height: 34)
+                        .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Copy Python code")
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 13)
 
-            Rectangle().fill(.white.opacity(0.065)).frame(height: 1)
+            Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
 
-            HStack(spacing: 5) {
-                Circle().fill(Color(red: 0.98, green: 0.38, blue: 0.39)).frame(width: 6, height: 6)
-                Circle().fill(Color(red: 0.98, green: 0.73, blue: 0.32)).frame(width: 6, height: 6)
-                Circle().fill(Color(red: 0.36, green: 0.79, blue: 0.53)).frame(width: 6, height: 6)
+            HStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    Circle().fill(Color(red: 1, green: 0.38, blue: 0.39)).frame(width: 6, height: 6)
+                    Circle().fill(Color(red: 1, green: 0.73, blue: 0.32)).frame(width: 6, height: 6)
+                    Circle().fill(Color(red: 0.36, green: 0.79, blue: 0.53)).frame(width: 6, height: 6)
+                }
                 Spacer()
+                Text("PYTHON 3")
+                Text("·")
                 Text("UTF-8")
                 Text("·")
-                Text("SPACES: 4")
+                Text("4 SPACES")
             }
             .font(.system(size: 8, weight: .bold, design: .monospaced))
-            .foregroundStyle(.white.opacity(0.28))
-            .padding(.horizontal, 15)
-            .padding(.top, 9)
+            .foregroundStyle(.white.opacity(0.35))
+            .padding(.horizontal, 16)
+            .padding(.top, 11)
+            .padding(.bottom, 4)
 
             PythonSyntaxEditor(text: $source)
                 .accessibilityLabel("Python source editor")
-                .padding(.horizontal, 7)
+                .padding(.horizontal, 8)
                 .padding(.top, 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(glassEnabled ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface))
-        .overlay(alignment: .top) {
-            LinearGradient(colors: [violet.opacity(0.055), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: 150)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .allowsHitTesting(false)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(glassEnabled ? 0.15 : 0.075), lineWidth: 1))
-        .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(glassEnabled ? 0.17 : 0.085), lineWidth: 1))
+        .shadow(color: .black.opacity(0.22), radius: 20, y: 9)
     }
 
-    private var console: some View {
+        private var console: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 9) {
+            HStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(violet.opacity(0.15))
-                    Image(systemName: "terminal.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(violet)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(violet.opacity(0.16))
+                    Image(systemName: "terminal.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(violet)
                 }
-                .frame(width: 29, height: 29)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("OUTPUT STREAM")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                .frame(width: 34, height: 34)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("TERMINAL")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .tracking(0.8)
-                        .foregroundStyle(.white.opacity(0.86))
-                    Text("\(output.count) characters · max 100K")
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.35))
+                        .foregroundStyle(.white.opacity(0.92))
+                    Text("\(output.count) CHARACTERS · 100K LIMIT")
+                        .font(.system(size: 8, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.38))
                 }
                 Spacer()
                 consoleIconButton("magnifyingglass", active: showConsoleSearch) {
@@ -369,43 +356,41 @@ struct ContentView: View {
                 consoleIconButton("doc.on.doc") {
                     UIPasteboard.general.string = Self.lastCharacters(of: output + pendingConsoleOutput, limit: 100_000)
                 }
-                consoleIconButton("square.and.arrow.down") {
-                    saveConsoleOutput()
-                }
+                consoleIconButton("square.and.arrow.down") { saveConsoleOutput() }
                 consoleIconButton("trash", tint: Color(red: 1, green: 0.42, blue: 0.43)) {
-                    output = ""
-                    visibleOutput = ""
-                    pendingConsoleOutput = ""
+                    output = ""; visibleOutput = ""; pendingConsoleOutput = ""
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 13)
 
-            Rectangle().fill(.white.opacity(0.065)).frame(height: 1)
+            Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
 
             if showConsoleSearch {
-                TextField("Search output…", text: $consoleSearch)
+                TextField("Search terminal output…", text: $consoleSearch)
                     .font(.system(size: 12, design: .monospaced))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .padding(.horizontal, 12)
-                    .frame(height: 38)
-                    .background(elevated, in: RoundedRectangle(cornerRadius: 10))
-                    .padding(10)
+                    .padding(.horizontal, 13)
+                    .frame(height: 40)
+                    .background(elevated, in: RoundedRectangle(cornerRadius: 12))
+                    .padding(11)
             }
 
             ZStack {
                 if visibleOutput.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "terminal")
+                    VStack(spacing: 11) {
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
                             .font(.system(size: 25, weight: .light))
-                            .foregroundStyle(violet.opacity(0.65))
-                        Text("Waiting for execution")
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.55))
-                        Text("Run your Python script to see output here.")
+                            .foregroundStyle(violet.opacity(0.78))
+                            .padding(17)
+                            .background(violet.opacity(0.09), in: RoundedRectangle(cornerRadius: 17))
+                        Text("Terminal is standing by")
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.68))
+                        Text("Run a script and its output will appear here.")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.30))
+                            .foregroundStyle(.white.opacity(0.34))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -419,12 +404,10 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            Rectangle().fill(.white.opacity(0.065)).frame(height: 1)
+            Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
 
-            HStack(spacing: 9) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(accent)
+            HStack(spacing: 10) {
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
                 TextField("Send input to running script…", text: $consoleInput)
                     .font(.system(size: 12, design: .monospaced))
                     .textInputAutocapitalization(.never)
@@ -436,45 +419,44 @@ struct ContentView: View {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(background)
-                        .frame(width: 34, height: 34)
-                        .background(accent, in: RoundedRectangle(cornerRadius: 10))
+                        .frame(width: 35, height: 35)
+                        .background(accent, in: RoundedRectangle(cornerRadius: 11))
                 }
                 .disabled(!isRunning || consoleInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .opacity(!isRunning || consoleInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
             }
-            .padding(11)
-            .background(.black.opacity(0.10))
+            .padding(12)
+            .background(.black.opacity(0.13))
         }
         .background(glassEnabled ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface))
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.075), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.085), lineWidth: 1))
     }
 
-    private var runControls: some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 9) {
+        private var runControls: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
                 Button(action: runScript) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 11) {
                         Image(systemName: isRunning ? "hourglass" : "play.fill")
                             .font(.system(size: 13, weight: .black))
-                        Text(isRunning ? "Executing…" : (isNotebook ? "Notebook selected" : "Run Python"))
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                        Spacer()
-                        if !isRunning && !isNotebook {
-                            Text("⌘")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .opacity(0.45)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(isRunning ? "Executing script" : (isNotebook ? "Notebook selected" : "Run Python"))
+                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                            Text(isRunning ? "CPython is working" : "Execute current file")
+                                .font(.system(size: 9, weight: .medium))
+                                .opacity(0.68)
                         }
+                        Spacer()
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 12, weight: .bold))
                     }
                     .foregroundStyle(background)
                     .padding(.horizontal, 17)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 54)
-                    .background(
-                        LinearGradient(colors: [accent, Color(red: 0.55, green: 0.82, blue: 0.35)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    )
-                    .shadow(color: accent.opacity(0.17), radius: 13, y: 5)
+                    .frame(height: 58)
+                    .background(LinearGradient(colors: [accent, Color(red: 0.53, green: 0.82, blue: 0.38)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: accent.opacity(0.19), radius: 15, y: 6)
                 }
                 .buttonStyle(.plain)
                 .disabled(isRunning || isNotebook)
@@ -487,35 +469,31 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "stop.fill")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(isRunning ? Color.red : .white.opacity(0.3))
-                        .frame(width: 54, height: 54)
-                        .background(surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 17).stroke(.white.opacity(0.08), lineWidth: 1))
+                        .foregroundStyle(isRunning ? Color.red : .white.opacity(0.28))
+                        .frame(width: 58, height: 58)
+                        .background(surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.085), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .disabled(!isRunning)
                 .accessibilityLabel("Stop Python script")
             }
 
-            HStack(spacing: 6) {
-                Circle().fill(isRunning ? accent : Color.green.opacity(0.8)).frame(width: 5, height: 5)
-                Text(isRunning ? "PROCESS RUNNING" : "PYTHON 3.13 READY")
+            HStack(spacing: 7) {
+                Circle().fill(isRunning ? accent : Color.green.opacity(0.85)).frame(width: 6, height: 6)
+                Text(isRunning ? "PROCESS RUNNING" : "CPYTHON 3.13 · LOCAL RUNTIME")
                 Spacer()
-                if let _ = runStartedAt {
-                    Text(elapsedLabel)
-                        .monospacedDigit()
-                } else {
-                    Text("LOCAL WORKSPACE")
-                }
+                Text(runStartedAt == nil ? "WORKSPACE READY" : elapsedLabel)
+                    .monospacedDigit()
             }
             .font(.system(size: 8, weight: .bold, design: .monospaced))
-            .tracking(0.9)
-            .foregroundStyle(.white.opacity(0.34))
+            .tracking(0.75)
+            .foregroundStyle(.white.opacity(0.38))
             .padding(.horizontal, 3)
         }
     }
 
-    private func tabButton(_ title: String, icon: String, index: Int) -> some View {
+        private func tabButton(_ title: String, icon: String, index: Int) -> some View {
         Button {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
                 selectedTab = index
