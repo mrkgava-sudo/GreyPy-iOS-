@@ -204,7 +204,7 @@ final class PythonRuntime {
         let workDir64 = Data(documentsURL.path.utf8).base64EncodedString()
 
         let bootstrap = """
-        import base64, os, sys, traceback, time
+        import base64, os, sys, traceback, time, linecache
         _src = base64.b64decode('\(source64)').decode('utf-8')
         _name = base64.b64decode('\(fileName64)').decode('utf-8')
         _out_path = base64.b64decode('\(output64)').decode('utf-8')
@@ -216,6 +216,60 @@ final class PythonRuntime {
         sys.stdout = sys.stderr = _out
         import builtins
         _greypy_input_offset = 0
+
+        # Keep source text available to inspect, traceback, pdb/bdb and sys.settrace.
+        # The exact filename used here is also passed to compile().
+        _greypy_source_names = set()
+        _greypy_dynamic_counter = 0
+
+        def _greypy_register_source(filename, source):
+            if isinstance(source, bytes):
+                source = source.decode('utf-8', errors='replace')
+            if not isinstance(source, str):
+                return
+            linecache.cache[filename] = (len(source), None, source.splitlines(True), filename)
+            _greypy_source_names.add(filename)
+
+        _greypy_register_source(_name, _src)
+        _greypy_original_compile = builtins.compile
+        _greypy_original_exec = builtins.exec
+        _greypy_original_eval = builtins.eval
+
+        def _greypy_compile(source, filename, mode, flags=0, dont_inherit=False, optimize=-1, **kwargs):
+            _greypy_register_source(filename, source)
+            return _greypy_original_compile(
+                source, filename, mode, flags, dont_inherit, optimize, **kwargs
+            )
+
+        def _greypy_exec(source, globals=None, locals=None, /, *, closure=None):
+            global _greypy_dynamic_counter
+            if isinstance(source, (str, bytes)):
+                _greypy_dynamic_counter += 1
+                source_name = f"{_name}::<exec:{_greypy_dynamic_counter}>"
+                source = _greypy_compile(source, source_name, 'exec')
+            if closure is not None:
+                return _greypy_original_exec(source, globals, locals, closure=closure)
+            if globals is None and locals is None:
+                return _greypy_original_exec(source)
+            if locals is None:
+                return _greypy_original_exec(source, globals)
+            return _greypy_original_exec(source, globals, locals)
+
+        def _greypy_eval(source, globals=None, locals=None, /):
+            global _greypy_dynamic_counter
+            if isinstance(source, (str, bytes)):
+                _greypy_dynamic_counter += 1
+                source_name = f"{_name}::<eval:{_greypy_dynamic_counter}>"
+                source = _greypy_compile(source, source_name, 'eval')
+            if globals is None and locals is None:
+                return _greypy_original_eval(source)
+            if locals is None:
+                return _greypy_original_eval(source, globals)
+            return _greypy_original_eval(source, globals, locals)
+
+        builtins.compile = _greypy_compile
+        builtins.exec = _greypy_exec
+        builtins.eval = _greypy_eval
 
         def _greypy_input(prompt=''):
             global _greypy_input_offset
@@ -243,10 +297,18 @@ final class PythonRuntime {
 
         def _greypy_trace(frame, event, arg):
             global _greypy_line_counter, _greypy_next_check
-            # Trace only the user's main file. Tracing every line in imported
-            # standard-library modules adds overhead without improving Stop.
-            if frame.f_code.co_filename != _name:
-                return None
+            _frame_name = frame.f_code.co_filename
+            if _frame_name not in _greypy_source_names:
+                # Also register user-owned .py modules imported from the project
+                # directory. Standard-library/site-packages tracing stays disabled.
+                if _frame_name.startswith(_work_dir + os.sep) and _frame_name.endswith('.py'):
+                    try:
+                        with open(_frame_name, 'r', encoding='utf-8') as _source_file:
+                            _greypy_register_source(_frame_name, _source_file.read())
+                    except (OSError, UnicodeError):
+                        return None
+                else:
+                    return None
             if event == 'line':
                 _greypy_line_counter += 1
                 if _greypy_line_counter >= 128:
@@ -258,19 +320,37 @@ final class PythonRuntime {
                             raise KeyboardInterrupt(_greypy_stop_message)
             return _greypy_trace
 
+        _greypy_exit_code = 0
         try:
             os.chdir(_work_dir)
             sys.settrace(_greypy_trace)
-            exec(compile(_src, _name, 'exec'), {'__name__': '__main__', '__file__': _name})
+            _greypy_original_exec(_greypy_compile(_src, _name, 'exec'), {'__name__': '__main__', '__file__': _name})
+        except SystemExit as exc:
+            _code = exc.code
+            _greypy_exit_code = _code if isinstance(_code, int) else (0 if _code is None else 1)
+            _out.write(f'\\nProcess finished with exit code {_greypy_exit_code}\\n')
         except KeyboardInterrupt as exc:
             if str(exc) == _greypy_stop_message:
                 _out.write('\\n[GreyPy] Execution stopped by user.\\n')
+            else:
+                traceback.print_exc(file=_out)
+        except OSError as exc:
+            _message = str(exc).lower()
+            if 'process' in _message or 'not supported' in _message or getattr(exc, 'errno', None) in (38, 45, 95):
+                _out.write('\\n[GreyPy] subprocess is unavailable on iOS in this Python environment. Use threading or asyncio tasks instead.\\n')
             else:
                 traceback.print_exc(file=_out)
         except BaseException:
             traceback.print_exc(file=_out)
         finally:
             sys.settrace(None)
+            builtins.compile = _greypy_original_compile
+            builtins.exec = _greypy_original_exec
+            builtins.eval = _greypy_original_eval
+            # Keep source cached until traceback/inspect output has been produced,
+            # then remove every entry registered by this run.
+            for _cached_name in _greypy_source_names:
+                linecache.cache.pop(_cached_name, None)
             sys.stdout, sys.stderr = _oldout, _olderr
             _out.flush()
             _out.close()
@@ -332,7 +412,12 @@ final class PythonRuntime {
         let wasStopped = output.contains("[GreyPy] Execution stopped by user.")
         // A script that completes without printing is still a successful run.
         // Empty stdout is not an execution error.
+        let hasNonzeroExitCode = output.range(
+            of: #"Process finished with exit code -?[1-9]\d*"#,
+            options: .regularExpression
+        ) != nil
         let succeeded = status == 0
+            && !hasNonzeroExitCode
             && !output.contains("Traceback (most recent call last):")
             && !wasStopped
 
