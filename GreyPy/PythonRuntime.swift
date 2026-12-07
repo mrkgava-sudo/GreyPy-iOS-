@@ -412,7 +412,12 @@ final class PythonRuntime {
         let wasStopped = output.contains("[GreyPy] Execution stopped by user.")
         // A script that completes without printing is still a successful run.
         // Empty stdout is not an execution error.
+        let hasNonzeroExitCode = output.range(
+            of: #"Process finished with exit code -?[1-9]\\d*"#,
+            options: .regularExpression
+        ) != nil
         let succeeded = status == 0
+            && !hasNonzeroExitCode
             && !output.contains("Traceback (most recent call last):")
             && !wasStopped
 
