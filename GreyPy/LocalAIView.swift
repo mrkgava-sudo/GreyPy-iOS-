@@ -92,7 +92,15 @@ final class LocalAIEngine: ObservableObject {
         isGenerating = true
         errorText = nil
 
-        let transcript = history.suffix(6).joined(separator: "\n")
+        let transcript = history.suffix(6).map { line -> String in
+            if line.hasPrefix("user: ") {
+                return "<|im_start|>user\\n\\(line.dropFirst(6))<|im_end|>"
+            }
+            if line.hasPrefix("assistant: ") {
+                return "<|im_start|>assistant\\n\\(line.dropFirst(10))<|im_end|>"
+            }
+            return line
+        }.joined(separator: "\\n")
         let prompt = """
         <|im_start|>system
         You are a helpful assistant. Answer clearly and briefly. If you do not know something, say so.<|im_end|>
