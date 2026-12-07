@@ -247,9 +247,13 @@ final class PythonRuntime {
                 _greypy_dynamic_counter += 1
                 source_name = f"{_name}::<exec:{_greypy_dynamic_counter}>"
                 source = _greypy_compile(source, source_name, 'exec')
-            if closure is None:
-                return _greypy_original_exec(source, globals, locals)
-            return _greypy_original_exec(source, globals, locals, closure=closure)
+            if closure is not None:
+                return _greypy_original_exec(source, globals, locals, closure=closure)
+            if globals is None and locals is None:
+                return _greypy_original_exec(source)
+            if locals is None:
+                return _greypy_original_exec(source, globals)
+            return _greypy_original_exec(source, globals, locals)
 
         def _greypy_eval(source, globals=None, locals=None, /):
             global _greypy_dynamic_counter
@@ -257,6 +261,10 @@ final class PythonRuntime {
                 _greypy_dynamic_counter += 1
                 source_name = f"{_name}::<eval:{_greypy_dynamic_counter}>"
                 source = _greypy_compile(source, source_name, 'eval')
+            if globals is None and locals is None:
+                return _greypy_original_eval(source)
+            if locals is None:
+                return _greypy_original_eval(source, globals)
             return _greypy_original_eval(source, globals, locals)
 
         builtins.compile = _greypy_compile
@@ -289,10 +297,18 @@ final class PythonRuntime {
 
         def _greypy_trace(frame, event, arg):
             global _greypy_line_counter, _greypy_next_check
-            # Trace only the user's main file. Tracing every line in imported
-            # standard-library modules adds overhead without improving Stop.
-            if frame.f_code.co_filename != _name:
-                return None
+            _frame_name = frame.f_code.co_filename
+            if _frame_name not in _greypy_source_names:
+                # Also register user-owned .py modules imported from the project
+                # directory. Standard-library/site-packages tracing stays disabled.
+                if _frame_name.startswith(_work_dir + os.sep) and _frame_name.endswith('.py'):
+                    try:
+                        with open(_frame_name, 'r', encoding='utf-8') as _source_file:
+                            _greypy_register_source(_frame_name, _source_file.read())
+                    except (OSError, UnicodeError):
+                        return None
+                else:
+                    return None
             if event == 'line':
                 _greypy_line_counter += 1
                 if _greypy_line_counter >= 128:
