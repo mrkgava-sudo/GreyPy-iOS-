@@ -2,12 +2,12 @@ name: GreyPy
 options:
   bundleIdPrefix: dev.grey
   deploymentTarget:
-    iOS: "16.4"
+    iOS: "16.2"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    IPHONEOS_DEPLOYMENT_TARGET: "16.4"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.2"
     TARGETED_DEVICE_FAMILY: "1"
 packages:
   llama.swift:
