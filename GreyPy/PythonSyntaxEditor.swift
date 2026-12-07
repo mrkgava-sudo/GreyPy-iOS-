@@ -85,11 +85,11 @@ struct PythonSyntaxEditor: UIViewRepresentable {
         // the complete source file.
         if sourceNSString.length <= 40_000 {
             let patterns: [(String, UIColor)] = [
-                (#"#[^\\n]*"#, UIColor(red: 0.48, green: 0.59, blue: 0.53, alpha: 1)),
-                (#"(?s)("(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*')"#, UIColor(red: 0.78, green: 0.72, blue: 0.57, alpha: 1)),
-                (#"\\b(def|class|return|if|elif|else|for|while|in|import|from|as|try|except|finally|raise|with|pass|break|continue|lambda|yield|async|await|and|or|not|is|None|True|False)\\b"#, UIColor(red: 0.73, green: 0.68, blue: 0.88, alpha: 1)),
-                (#"\\b(print|len|range|str|int|float|list|dict|set|tuple|open|enumerate|zip|sum|min|max|super|self)\\b"#, UIColor(red: 0.57, green: 0.76, blue: 0.84, alpha: 1)),
-                (#"\\b[0-9]+(?:\\.[0-9]+)?\\b"#, UIColor(red: 0.82, green: 0.68, blue: 0.52, alpha: 1))
+                (#"#[^\n]*"#, UIColor(red: 0.48, green: 0.59, blue: 0.53, alpha: 1)),
+                (#"(?s)("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"#, UIColor(red: 0.78, green: 0.72, blue: 0.57, alpha: 1)),
+                (#"\b(def|class|return|if|elif|else|for|while|in|import|from|as|try|except|finally|raise|with|pass|break|continue|lambda|yield|async|await|and|or|not|is|None|True|False)\b"#, UIColor(red: 0.73, green: 0.68, blue: 0.88, alpha: 1)),
+                (#"\b(print|len|range|str|int|float|list|dict|set|tuple|open|enumerate|zip|sum|min|max|super|self)\b"#, UIColor(red: 0.57, green: 0.76, blue: 0.84, alpha: 1)),
+                (#"\b[0-9]+(?:\.[0-9]+)?\b"#, UIColor(red: 0.82, green: 0.68, blue: 0.52, alpha: 1))
             ]
 
             for (pattern, color) in patterns {
