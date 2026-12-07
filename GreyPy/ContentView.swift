@@ -287,6 +287,7 @@ struct ContentView: View {
                 consoleIconButton("doc.on.doc") {
                     UIPasteboard.general.string = Self.lastCharacters(of: output + pendingConsoleOutput, limit: 100_000)
                 }
+                consoleIconButton("square.and.arrow.down") { saveConsoleOutput() }
                 consoleIconButton("trash") {
                     output = ""
                     visibleOutput = ""
