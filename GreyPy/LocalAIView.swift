@@ -183,7 +183,7 @@ final class LocalAIEngine: ObservableObject {
                     }
                 }
 
-                if llama_vocab_is_eog(vocab, bestToken) { break }
+                if bestToken == llama_vocab_eos(vocab) { break }
 
                 var piece = [CChar](repeating: 0, count: 64)
                 var pieceLength = llama_token_to_piece(vocab, bestToken, &piece, Int32(piece.count), 0, false)
@@ -220,8 +220,13 @@ final class LocalAIEngine: ObservableObject {
     }
 
     deinit {
-        if let model { llama_model_free(model) }
-        llama_backend_free()
+        queue.sync {
+            if let model = self.model {
+                llama_model_free(model)
+                self.model = nil
+            }
+            llama_backend_free()
+        }
     }
 }
 
