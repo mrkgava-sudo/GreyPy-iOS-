@@ -36,15 +36,15 @@ struct ContentView: View {
     @State private var runStartedAt: Date?
     @StateObject private var liveActivity = LiveActivityManager()
 
-    private let background = Color(red: 0.035, green: 0.043, blue: 0.059)
-    private let surface = Color(red: 0.075, green: 0.090, blue: 0.118)
-    private let elevated = Color(red: 0.115, green: 0.137, blue: 0.176)
-    private let accent = Color(red: 0.67, green: 0.91, blue: 0.48)
-    private let violet = Color(red: 0.62, green: 0.57, blue: 0.98)
+    private let background = Color(red: 0.027, green: 0.031, blue: 0.039)
+    private let surface = Color(red: 0.065, green: 0.075, blue: 0.090)
+    private let elevated = Color(red: 0.105, green: 0.120, blue: 0.143)
+    private let accent = Color(red: 0.78, green: 0.88, blue: 0.76)
+    private let violet = Color(red: 0.62, green: 0.66, blue: 0.72)
     @AppStorage("greypy.runtime.keepAwake") private var keepAwake = true
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             topBar
             fileBar
             workspaceTabs
@@ -61,9 +61,9 @@ struct ContentView: View {
 
             bottomBar
         }
-        .padding(.horizontal, 15)
-        .padding(.top, 9)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 13)
+        .padding(.top, 7)
+        .padding(.bottom, 7)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background.ignoresSafeArea())
         .preferredColorScheme(.dark)
@@ -125,7 +125,7 @@ struct ContentView: View {
                 Text("py")
                     .foregroundStyle(accent)
             }
-            .font(.system(size: 23, weight: .bold, design: .rounded))
+            .font(.system(size: 24, weight: .bold, design: .rounded))
             .tracking(-1.1)
 
             Text("3.13")
@@ -258,7 +258,7 @@ struct ContentView: View {
             }
         }
         .padding(4)
-        .background(surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var editor: some View {
@@ -285,8 +285,8 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(surface)
-        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.075), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.065), lineWidth: 1))
     }
 
     private var console: some View {
@@ -377,8 +377,8 @@ struct ContentView: View {
             .frame(height: 48)
         }
         .background(surface)
-        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.075), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.065), lineWidth: 1))
     }
 
     private var bottomBar: some View {
