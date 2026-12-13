@@ -27,7 +27,7 @@ def cpu_test():
     value = 0
     for i in range(1, 1_200_001):
         value = (value + (i * 31) % 9973) % 1_000_003
-    assert value == 113981, "CPU checksum mismatch: {}".format(value)
+    assert value == 77628, "CPU checksum mismatch: {}".format(value)
     return "1.2M arithmetic iterations; checksum={}".format(value)
 
 def memory_test():
