@@ -36,15 +36,15 @@ struct ContentView: View {
     @State private var runStartedAt: Date?
     @StateObject private var liveActivity = LiveActivityManager()
 
-    private let background = Color(red: 0.035, green: 0.043, blue: 0.059)
-    private let surface = Color(red: 0.075, green: 0.090, blue: 0.118)
-    private let elevated = Color(red: 0.115, green: 0.137, blue: 0.176)
-    private let accent = Color(red: 0.67, green: 0.91, blue: 0.48)
-    private let violet = Color(red: 0.62, green: 0.57, blue: 0.98)
+    private let background = Color(red: 0.027, green: 0.031, blue: 0.039)
+    private let surface = Color(red: 0.065, green: 0.075, blue: 0.090)
+    private let elevated = Color(red: 0.105, green: 0.120, blue: 0.143)
+    private let accent = Color(red: 0.78, green: 0.88, blue: 0.76)
+    private let violet = Color(red: 0.62, green: 0.66, blue: 0.72)
     @AppStorage("greypy.runtime.keepAwake") private var keepAwake = true
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             topBar
             fileBar
             workspaceTabs
@@ -61,9 +61,9 @@ struct ContentView: View {
 
             bottomBar
         }
-        .padding(.horizontal, 15)
-        .padding(.top, 9)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 13)
+        .padding(.top, 7)
+        .padding(.bottom, 7)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background.ignoresSafeArea())
         .preferredColorScheme(.dark)
@@ -118,131 +118,107 @@ struct ContentView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 9) {
-            HStack(spacing: 0) {
-                Text("grey")
-                    .foregroundStyle(.white)
-                Text("py")
-                    .foregroundStyle(accent)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 0) {
+                    Text("grey").foregroundStyle(.white)
+                    Text("py").foregroundStyle(accent)
+                }
+                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .tracking(-1.3)
+
+                Text("PYTHON WORKSPACE")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(1.35)
+                    .foregroundStyle(.white.opacity(0.34))
             }
-            .font(.system(size: 23, weight: .bold, design: .rounded))
-            .tracking(-1.1)
 
-            Text("3.13")
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.42))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(.white.opacity(0.055), in: Capsule())
-
-            Spacer()
+            Spacer(minLength: 8)
 
             HStack(spacing: 6) {
                 Circle()
-                    .fill(isRunning ? accent : Color(red: 0.35, green: 0.78, blue: 0.52))
+                    .fill(isRunning ? accent : Color(red: 0.38, green: 0.72, blue: 0.52))
                     .frame(width: 6, height: 6)
                 Text(isRunning ? "RUNNING" : "READY")
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .tracking(0.6)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .tracking(0.55)
+                    .foregroundStyle(isRunning ? accent : .white.opacity(0.68))
             }
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .background(surface, in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.06), lineWidth: 1))
 
-            Button {
+            CircleActionButton(symbol: "brain.head.profile", label: "Local AI") {
                 showLocalAI = true
                 if hapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
-            } label: {
-                Image(systemName: "brain.head.profile")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(accent)
-                    .frame(width: 34, height: 36)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Local AI")
 
-            Button {
+            CircleActionButton(symbol: "slider.horizontal.3", label: "Settings") {
                 showSettings = true
                 if hapticsEnabled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.78))
-                    .frame(width: 36, height: 36)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Settings")
         }
-        .frame(height: 39)
+        .frame(height: 48)
     }
 
     private var fileBar: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 10) {
+            Image(systemName: isNotebook ? "book.closed" : "doc.text")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(accent)
+                .frame(width: 36, height: 36)
+                .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+
             VStack(alignment: .leading, spacing: 3) {
                 Text(fileName)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.94))
                     .lineLimit(1)
-                Text(isNotebook ? "NOTEBOOK" : "PYTHON SOURCE")
+                Text(isNotebook ? "NOTEBOOK" : "PYTHON 3.13 · UTF-8")
                     .font(.system(size: 8, weight: .medium, design: .monospaced))
-                    .tracking(0.5)
+                    .tracking(0.55)
                     .foregroundStyle(.white.opacity(0.38))
             }
 
-            Spacer(minLength: 3)
+            Spacer(minLength: 2)
 
             Menu {
-                Button {
-                    insertSnippet("print(\"Hello, GreyPy!\")")
-                } label: {
+                Button { insertSnippet("print(\"Hello, GreyPy!\")") } label: {
                     Label("Print statement", systemImage: "text.quote")
                 }
-                Button {
-                    insertSnippet("for item in range(10):\n    print(item)")
-                } label: {
+                Button { insertSnippet("for item in range(10):\n    print(item)") } label: {
                     Label("For loop", systemImage: "repeat")
                 }
-                Button {
-                    insertSnippet("def main():\n    print(\"Hello from GreyPy\")\n\nmain()")
-                } label: {
+                Button { insertSnippet("def main():\n    print(\"Hello from GreyPy\")\n\nmain()") } label: {
                     Label("Function", systemImage: "function")
                 }
-                Button {
-                    insertSnippet("class Example:\n    def __init__(self):\n        self.value = 0\n\n    def run(self):\n        return self.value")
-                } label: {
+                Button { insertSnippet("class Example:\n    def __init__(self):\n        self.value = 0\n\n    def run(self):\n        return self.value") } label: {
                     Label("Class", systemImage: "square.stack.3d.up")
                 }
-                Button {
-                    insertSnippet("value = input(\"Enter something: \")\nprint(value)")
-                } label: {
+                Button { insertSnippet("value = input(\"Enter something: \")\nprint(value)") } label: {
                     Label("Input", systemImage: "keyboard")
                 }
                 Divider()
-                Button(role: .destructive) {
-                    source = ""
-                } label: {
+                Button(role: .destructive) { source = "" } label: {
                     Label("Clear editor", systemImage: "trash")
                 }
             } label: {
-                compactIcon("plus.square")
+                compactIcon("plus")
             }
             .accessibilityLabel("Insert code snippet")
 
-            Button { showFileManager = true } label: {
-                compactIcon("folder")
-            }
-            .accessibilityLabel("File manager")
-
-            Button { showImporter = true } label: {
-                compactIcon("square.and.arrow.down")
-            }
-            .accessibilityLabel("Import file")
-
-            Button { saveFile() } label: {
-                compactIcon("square.and.arrow.up")
-            }
-            .accessibilityLabel("Save file")
+            Button { showFileManager = true } label: { compactIcon("folder") }
+                .accessibilityLabel("File manager")
+            Button { showImporter = true } label: { compactIcon("square.and.arrow.down") }
+                .accessibilityLabel("Import file")
+            Button { saveFile() } label: { compactIcon("square.and.arrow.up") }
+                .accessibilityLabel("Save file")
         }
-        .padding(.vertical, 3)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.06), lineWidth: 1))
     }
 
     private var workspaceTabs: some View {
@@ -258,7 +234,7 @@ struct ContentView: View {
             }
         }
         .padding(4)
-        .background(surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var editor: some View {
@@ -285,8 +261,8 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(surface)
-        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.075), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.065), lineWidth: 1))
     }
 
     private var console: some View {
@@ -377,8 +353,8 @@ struct ContentView: View {
             .frame(height: 48)
         }
         .background(surface)
-        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.075), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(.white.opacity(0.065), lineWidth: 1))
     }
 
     private var bottomBar: some View {
