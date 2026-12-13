@@ -97,7 +97,7 @@ final class BackgroundExecutionManager {
         }
 
         progressTimer?.invalidate()
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+        progressTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.updateProgress()
             }
@@ -122,6 +122,7 @@ final class BackgroundExecutionManager {
         )
 
         // This is a finite one-hour session, not an unlimited background process.
+        // Request cancellation once at the limit; the Python trace hook performs the stop.
         if elapsed >= 60 * 60 {
             stopWork?()
         }
