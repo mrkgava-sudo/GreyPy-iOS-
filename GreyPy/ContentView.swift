@@ -187,16 +187,16 @@ struct ContentView: View {
                 Button { insertSnippet("print(\"Hello, GreyPy!\")") } label: {
                     Label("Print statement", systemImage: "text.quote")
                 }
-                Button { insertSnippet("for item in range(10):\\n    print(item)") } label: {
+                Button { insertSnippet("for item in range(10):\n    print(item)") } label: {
                     Label("For loop", systemImage: "repeat")
                 }
-                Button { insertSnippet("def main():\\n    print(\"Hello from GreyPy\")\\n\\nmain()") } label: {
+                Button { insertSnippet("def main():\n    print(\"Hello from GreyPy\")\n\nmain()") } label: {
                     Label("Function", systemImage: "function")
                 }
-                Button { insertSnippet("class Example:\\n    def __init__(self):\\n        self.value = 0\\n\\n    def run(self):\\n        return self.value") } label: {
+                Button { insertSnippet("class Example:\n    def __init__(self):\n        self.value = 0\n\n    def run(self):\n        return self.value") } label: {
                     Label("Class", systemImage: "square.stack.3d.up")
                 }
-                Button { insertSnippet("value = input(\"Enter something: \")\\nprint(value)") } label: {
+                Button { insertSnippet("value = input(\"Enter something: \")\nprint(value)") } label: {
                     Label("Input", systemImage: "keyboard")
                 }
                 Divider()
