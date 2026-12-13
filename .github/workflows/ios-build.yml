@@ -13,6 +13,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Run bounded CPython stress suite
+        run: python3 Tests/greypy_stress_test.py
+
       - name: Generate GreyPy app icon
         run: |
           swift scripts/make_app_icon.swift GreyPy/Assets.xcassets/AppIcon.appiconset/AppIcon.png
